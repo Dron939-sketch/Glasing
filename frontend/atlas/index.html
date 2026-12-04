@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Карта округа · Уборка рядом</title>
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css"><link rel="stylesheet" href="style.css">
+<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="geography.js"></script><script defer src="map.js"></script><script defer src="community.js"></script></head>
+<body><header><div><h1>Уборка рядом</h1><p>Городской округ Коломна</p></div><a href="../demo/index.html">Демо уборки ↗</a></header>
+<main><section class="atlas"><form id="search"><input list="names" id="query" aria-label="Населённый пункт" placeholder="Найти населённый пункт" required><datalist id="names"></datalist><button>Найти</button></form>
+<div id="map" aria-label="Карта дорог, домов, рек и населённых пунктов округа"></div>
+<div class="scope"><button id="whole">Весь округ</button><button id="city">Коломна</button><button id="ozery">Озёры</button></div></section>
+<section class="card"><h2>Помощь рядом</h2><p id="notice" role="status">Демо обращений · записи хранятся на этом устройстве.</p>
+<button id="new" class="primary">Отметить проблему на карте</button>
+<form id="report" hidden><label>Что случилось?<select id="kind"><option>Завален пешеходный подход</option><option>Снег на остановке</option><option>Не расчищена дорога</option></select></label>
+<p id="point">Выберите точку внутри округа.</p><button class="primary" id="save" disabled>Сохранить отметку</button> <button type="button" id="cancel">Отмена</button></form>
+<div id="items"></div></section></main>
+</body></html>
