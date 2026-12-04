@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#132345"><title>Уборка рядом · Коломна</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body><main>
+<header><div><h1>Уборка рядом</h1><p>⌖ Коломна</p></div><span class="badge">Демо</span></header>
+<section class="atlas" aria-label="Демонстрационная карта участка">
+<nav aria-label="Объекты карты"><button data-mode="truck" aria-pressed="true">Техника</button><button data-mode="issue" aria-pressed="false">Обращения</button><button data-mode="camera" aria-pressed="false">Камеры</button></nav>
+<svg class="map" viewBox="0 0 820 440" role="group" aria-label="Улица Ленина и подход к остановке у школы">
+<g id="scene"><svg viewBox="0 260 820 440" width="820" height="440"><image href="assets/demo-scene.jpg" width="941" height="1672"/></svg>
+<g class="pin" data-place="stop" tabindex="0" role="button" aria-label="Остановка У школы"><title>Остановка «У школы»</title><circle cx="350" cy="254" r="52"/></g>
+<g class="pin" data-place="truck" tabindex="0" role="button" aria-label="Машина номер 07"><title>Машина № 07</title><circle cx="604" cy="184" r="54"/></g>
+<g class="pin" data-place="issue" tabindex="0" role="button" aria-label="Обращение о снеге"><title>Обращение о снеге</title><circle cx="63" cy="385" r="34"/></g>
+</g></svg>
+<div class="zoom"><button id="plus" aria-label="Увеличить карту">+</button><button id="minus" aria-label="Уменьшить карту">−</button></div>
+</section>
+<article><div class="handle"></div><h2 id="title"></h2><p id="subtitle"></p><div id="body"></div></article>
+<dialog id="detail"><div id="detailBody"></div><button id="close" class="secondary">Закрыть</button></dialog>
+</main></body></html>
