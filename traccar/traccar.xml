@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE properties SYSTEM "http://java.sun.com/dtd/properties.dtd">
+<!--
+  Конфиг Traccar для «Уборки рядом».
+  База — общий Postgres, но отдельная БД traccar (создаётся entrypoint'ом образа).
+  Пароль подставляется из окружения через переменную ${DB_PASSWORD} в compose.
+-->
+<properties>
+    <entry key="database.driver">org.postgresql.Driver</entry>
+    <entry key="database.url">jdbc:postgresql://db:5432/traccar</entry>
+    <entry key="database.user">uborka</entry>
+    <entry key="database.password">uborka_dev</entry>
+
+    <entry key="web.port">8082</entry>
+    <entry key="web.address">0.0.0.0</entry>
+
+    <!-- Протоколы трекеров: GT06 — самый распространённый у подрядчиков -->
+    <entry key="gatetrack.port">0</entry>
+    <entry key="gt06.port">5013</entry>
+
+    <entry key="logger.level">INFO</entry>
+    <entry key="logger.file">/opt/traccar/logs/tracker-server.log</entry>
+</properties>

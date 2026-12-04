@@ -1,0 +1,90 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  height: 100vh; overflow: hidden; color: #16232f; background: #dfe8ef;
+}
+.app { height: 100vh; display: flex; flex-direction: column; position: relative; }
+
+/* ---------- шапка ---------- */
+.topbar { background: #0d1b2a; padding: 14px 18px 12px; flex-shrink: 0; z-index: 1000; position: relative; }
+.topbar-row { display: flex; align-items: flex-start; justify-content: space-between; }
+.app-title { color: #fff; font-size: 24px; font-weight: 800; letter-spacing: -.5px; line-height: 1.1; }
+.app-city { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 14px; color: #9db4cc; }
+.demo-badge { background: rgba(255,255,255,.14); color: #cfe3f7; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 30px; white-space: nowrap; }
+.tabs { display: flex; gap: 8px; margin-top: 14px; }
+.tab {
+  display: flex; align-items: center; gap: 7px; padding: 10px 15px; border-radius: 30px;
+  font-size: 14px; font-weight: 600; cursor: pointer; border: none; font-family: inherit;
+  background: rgba(255,255,255,.10); color: #d7e5f2; transition: .15s;
+}
+.tab.active { background: #8fe3c2; color: #06342a; }
+.tab svg { width: 18px; height: 18px; }
+
+/* ---------- карта ---------- */
+#map { flex: 1; min-height: 0; z-index: 1; background: #dfe8ef; }
+
+/* маркер техники */
+.veh {
+  width: 44px; height: 44px; border-radius: 50%; background: #fff; border: 3px solid #0a7d5f;
+  display: flex; align-items: center; justify-content: center; font-size: 22px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.28);
+}
+.veh-loading { border-color: #d08a1f; }
+
+/* ---------- нижний лист ---------- */
+.sheet {
+  background: #fff; border-radius: 24px 24px 0 0; flex-shrink: 0;
+  padding: 10px 18px calc(14px + env(safe-area-inset-bottom));
+  box-shadow: 0 -8px 30px rgba(0,0,0,.18); max-height: 46vh; overflow-y: auto;
+  position: relative; z-index: 1000;
+}
+.grabber { width: 44px; height: 5px; border-radius: 3px; background: #d5dee6; margin: 2px auto 14px; }
+.empty-title { font-size: 21px; font-weight: 800; letter-spacing: -.4px; }
+.empty-text { color: #63788c; font-size: 15px; margin-top: 6px; line-height: 1.45; }
+.stop-title { font-size: 25px; font-weight: 800; letter-spacing: -.5px; line-height: 1.15; }
+.stop-desc { color: #63788c; font-size: 15px; margin-top: 5px; }
+.plan-box {
+  display: flex; align-items: center; gap: 10px; background: #e6f6ef; border-radius: 14px;
+  padding: 13px 15px; margin-top: 14px; font-size: 16px; font-weight: 700; color: #0a5f49;
+}
+.plan-box svg { width: 20px; height: 20px; flex-shrink: 0; }
+.plan-box[hidden] { display: none; }
+
+.brigades { display: flex; align-items: center; gap: 8px; margin-top: 14px; min-width: 0; }
+.brig-row { display: flex; gap: 5px; flex-shrink: 0; }
+.brig { width: 30px; height: 11px; border-radius: 6px; background: #0a7d5f; }
+.brig.free { background: #dfe7ee; }
+.brig-text { margin-left: auto; color: #3d5468; font-size: 13.5px; white-space: nowrap; }
+
+.history { margin-top: 16px; }
+.history-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: #7d92a5; margin-bottom: 8px; }
+.history-list { list-style: none; }
+.history-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eef1f4; font-size: 14.5px; }
+.history-list li:last-child { border-bottom: none; }
+.h-date { font-weight: 600; }
+.h-team { color: #63788c; font-size: 13.5px; }
+.h-ok { margin-left: auto; color: #0a7d5f; font-weight: 700; font-size: 13px; }
+.h-no { margin-left: auto; color: #c0392b; font-weight: 700; font-size: 13px; }
+.history-list li.missed .h-date { color: #8a9aa8; }
+
+.cta {
+  width: 100%; margin-top: 16px; padding: 16px; border: none; border-radius: 14px; cursor: pointer;
+  background: #0a7d5f; color: #fff; font-size: 16px; font-weight: 800; font-family: inherit;
+}
+
+/* ---------- модалка жалобы ---------- */
+.modal { position: fixed; inset: 0; background: rgba(10,20,30,.55); display: flex; align-items: flex-end; z-index: 2000; }
+.modal[hidden] { display: none; }
+.modal-card { background: #fff; width: 100%; border-radius: 24px 24px 0 0; padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); }
+.modal-title { font-size: 19px; font-weight: 800; margin-bottom: 12px; }
+.modal-card textarea {
+  width: 100%; min-height: 100px; border: 1px solid #d5dce4; border-radius: 12px; padding: 12px;
+  font-family: inherit; font-size: 15px; resize: vertical;
+}
+.modal-actions { display: flex; gap: 10px; margin-top: 14px; }
+.btn { flex: 1; padding: 14px; border: none; border-radius: 12px; cursor: pointer; font-size: 15.5px; font-weight: 700; font-family: inherit; background: #0a7d5f; color: #fff; }
+.btn.ghost { background: #eef1f4; color: #2b3a48; }
+
+/* оверрайды Leaflet */
+.leaflet-control-zoom { margin-right: 14px !important; margin-top: 14px !important; }
+.leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 22px !important; border-radius: 12px !important; }
