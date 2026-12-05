@@ -111,7 +111,9 @@ function startShift(){
       }
       weatherFactor=nextFactor;tick();
     }
-    info.textContent=(example?"Сценарий погоды":"По модели Open-Meteo на "+new Date(latest.time*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"})+" МСК")+" · "+temp+" °C · "+condition+" · "+(snowy?"идёт снег":"снега нет");
+    // Не перегружаем: показываем температуру, состояние и наличие снега.
+    // Источник и время замера человеку не нужны — они только мешают.
+    info.textContent=(example?"Сценарий погоды · ":"")+temp+" °C · "+condition+" · "+(snowy?"идёт снег":"снега нет");
     load.textContent="Расчётная загрузка смены: "+pct+"% · "+(pct>=90?"пиковая":pct>=70?"повышенная":pct>=50?"средняя":"обычная");
   }
   async function updateWeather(){
