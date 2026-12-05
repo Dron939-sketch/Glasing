@@ -17,6 +17,18 @@ try{const saved=localStorage.getItem("kolomna.map.view");if(["auto","winter","ni
 viewSelector.value=viewMode;
 let isNight=viewMode==="night"||(viewMode==="auto"&&kolomnaNight(Date.now()));
 const geo=window.KOLOMNA_ATLAS;
+const landmarkLights=cityLandmarks.map(p=>L.CRS.EPSG3857.latLngToPoint(L.latLng(p.lat,p.lon),16));
+function lightLandmarkSnow(ctx,left,top,unit){
+  for(const p of landmarkLights){
+    const x=(p.x-left)/unit,y=(p.y-top)/unit,r=Math.min(50,18/unit+8);
+    if(x< -r||y< -r||x>256+r||y>256+r)continue;
+    const glow=ctx.createRadialGradient(x,y,0,x,y,r);
+    glow.addColorStop(0,"rgba(255,205,131,.42)");
+    glow.addColorStop(.34,"rgba(252,187,109,.20)");
+    glow.addColorStop(1,"rgba(255,195,117,0)");
+    ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+}
 const map=L.map("map",{minZoom:8,maxZoom:20,zoomSnap:.25});
 // Спутниковая подложка: живой снимок города. Свои векторные слои (дороги,
 // реки, дома) рисуем поверх полупрозрачно, чтобы не спорить с фотографией.
@@ -117,6 +129,7 @@ const DistrictLayer=L.GridLayer.extend({createTile(coords){
   }
   houses.sort((a,b)=>a.ymax-b.ymax || a.xmin-b.xmin);
   for(const house of houses)drawWinterHouse(ctx,house,left,top,unit);
+  if(isNight&&coords.z>=12)lightLandmarkSnow(ctx,left,top,unit);
   ctx.font="11px Segoe UI, sans-serif";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle=isNight?"#1b293c":"#f5f8fc";ctx.fillStyle=isNight?"#edf4ff":"#435356";
   for(const l of labels){ctx.strokeText(l.name,l.x,l.y);ctx.fillText(l.name,l.x,l.y);}
   return tile;

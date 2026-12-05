@@ -79,6 +79,7 @@ function renderPlaceWork(){
   if(signature===workSignature)return;
   workSignature=signature;
   const box=byId("place-work");box.replaceChildren();
+  const headline=byId("place-headline");headline.hidden=nearby.length!==1;headline.textContent=nearby.length===1?cleanupHeadline(nearby[0].site):"";
   if(!nearby.length){
     const msg=document.createElement("p");
     msg.textContent=siteOffline?"Связь с реестром недоступна.":!siteCheckTime?"Проверяем сведения…":"В радиусе 100 м в реестре участков работ нет.";
@@ -86,11 +87,12 @@ function renderPlaceWork(){
   }
   for(const {site,d} of nearby){
     const line=document.createElement("p"),lead=document.createElement("strong");
-    lead.textContent=(p.siteId?"":site.street+" · "+Math.round(d)+" м · ")+siteStatus[site.status];
-    line.append(lead,document.createElement("br"),[site.team,site.due?"Срок: "+site.due.replace("T"," ")+" МСК":"Время уборки пока не назначено"].filter(Boolean).join(" · "));
+    lead.textContent=cleanupHeadline(site);
+    if(nearby.length>1)line.append(lead,document.createElement("br"));
+    line.append([site.street,p.siteId?"":Math.round(d)+" м",siteStatus[site.status],site.team].filter(Boolean).join(" · "));
     if(site.reason)line.append(document.createElement("br"),site.reason);
     if(site.updated)line.append(document.createElement("br"),"Обновлено "+new Date(site.updated.replace(" ","T")+"Z").toLocaleString("ru",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"})+" МСК");
-    box.append(line,button("Следить за участком №"+site.id,()=>openSubscription(site)));
+    box.append(line,button((site.due||site.status==="closed"?"Следить за участком №":"Сообщить, когда назначат срок · №")+site.id,()=>openSubscription(site)));
   }
   if(verified){const stamp=document.createElement("small");stamp.textContent=(siteOffline?"Нет связи · последние сведения на ":"Реестр проверен в ")+verified+" МСК";box.append(stamp);}
 }

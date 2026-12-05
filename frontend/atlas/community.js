@@ -110,7 +110,9 @@ const publicBrigades=L.layerGroup();    // бригады ручной убор�
 const publicVolunteers=L.layerGroup();  // волонтёры
 const camerasGroup=L.layerGroup();      // камеры у остановок
 const skipsGroup=L.layerGroup();        // пропущенные дворы с причиной
+const landmarkGroup=L.layerGroup();
 const LAYERS={
+  landmarks:[landmarkGroup],
   fleet:[fleetPreview,publicFleet],
   brigades:[publicBrigades],
   volunteers:[publicVolunteers],
@@ -119,13 +121,14 @@ const LAYERS={
   skips:[skipsGroup]
 };
 const LAYER_NOTE={
+  landmarks:"Городские ориентиры",
   fleet:"Техника и участки вывоза снега",
   brigades:"Бригады ручной уборки",
   volunteers:"Волонтёры: участок и подтверждённая площадь",
   cameras:"Камеры у остановок — пока не подключены",
   reports:"Обращения жителей"
 };
-const shownLayers=new Set(["fleet","volunteers","skips"]);
+const shownLayers=new Set(["fleet","volunteers","skips","landmarks"]);
 
 function refreshLayers(){
   for(const name in LAYERS){
@@ -133,10 +136,10 @@ function refreshLayers(){
     for(const group of LAYERS[name]){
       if(on){if(!map.hasLayer(group))group.addTo(map);}else group.remove();
     }
-    const btn=document.querySelector('#layers button[data-layer="'+name+'"]');
+    const btn=document.querySelector('#layer-options button[data-layer="'+name+'"]');
     if(btn)btn.setAttribute("aria-pressed",String(on));
   }
-  byId("more-layers").textContent="Слои · "+shownLayers.size;
+  byId("legend-open").textContent="Слои и вид · "+shownLayers.size;
   const parts=Object.keys(LAYER_NOTE).filter(n=>shownLayers.has(n)).map(n=>LAYER_NOTE[n]);
   byId("layer-note").textContent=parts.length?parts.join(" · "):"Все слои выключены — включите нужный";
   byId("shift-panel").hidden=!shownLayers.has("fleet");
@@ -148,9 +151,7 @@ function selectLayer(name,on){
   if(want)shownLayers.add(name);else shownLayers.delete(name);
   refreshLayers();
 }
-const moreLayers=byId("more-layers");
-moreLayers.onclick=()=>{const opened=byId("layers").classList.toggle("expanded");moreLayers.setAttribute("aria-expanded",String(opened));};
-for(const btn of document.querySelectorAll("#layers button[data-layer]"))btn.onclick=()=>selectLayer(btn.dataset.layer);
+for(const btn of document.querySelectorAll("#layer-options button[data-layer]"))btn.onclick=()=>selectLayer(btn.dataset.layer);
 refreshLayers();
 
 

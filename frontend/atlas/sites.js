@@ -3,10 +3,22 @@ const sitePins=L.layerGroup();
 LAYERS.reports.push(sitePins);
 const siteStatus={new:"Заявка принята",working:"В работе",closed:"Уборка закрыта"};
 let sites=[], selectedSite=null, sitesLoading=false, lastSites=null;
+function cleanupHeadline(site){
+  if(site.status==="closed")return "Уборка завершена";
+  if(!site.due)return "Срок уборки пока не назначен";
+  const due=new Date(site.due+":00+03:00");
+  if(!Number.isFinite(due.getTime()))return "Срок уборки уточняется";
+  const zone={timeZone:"Europe/Moscow"};
+  const dateKey=d=>d.toLocaleDateString("ru",zone);
+  const now=new Date(), tomorrow=new Date(now.getTime()+86400000);
+  const day=dateKey(due)===dateKey(now)?"сегодня":dateKey(due)===dateKey(tomorrow)?"завтра":due.toLocaleDateString("ru",{...zone,day:"numeric",month:"long",year:"numeric"});
+  const clock=due.toLocaleTimeString("ru",{...zone,hour:"2-digit",minute:"2-digit"});
+  return (due<now?"Плановый срок истёк · ":"Уборка запланирована ")+day+" до "+clock+" МСК";
+}
 function fillSiteCard(site){
   byId("site-title").textContent=site.street+" · участок №"+site.id;
-  byId("site-status").textContent=siteStatus[site.status];
-  byId("site-plan").textContent=[site.team||"Исполнитель пока не назначен",site.due?"Срок: "+site.due.replace("T"," ")+" МСК":"Срок пока не назначен"].join(" · ");
+  byId("site-status").textContent=cleanupHeadline(site);
+  byId("site-plan").textContent=[siteStatus[site.status],site.team||"Исполнитель пока не назначен"].join(" · ");
   byId("site-comment").textContent=site.reason||"";
   byId("site-count").textContent="Проблему подтвердили: "+site.confirmations;
 }

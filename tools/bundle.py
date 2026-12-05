@@ -18,6 +18,7 @@ import sys
 ORDER = [
     "geography.js",        # данные OSM
     "winter-detail.js",    # генератор зимней детализации
+    "landmark-data.js",
     "winter.js",           # фон и рельеф
     "map.js",              # карта, слои, подписи
     "roads.js",            # привязка маршрутов к дорогам
@@ -29,6 +30,7 @@ ORDER = [
     "dispatch.js",         # техника, бригады, волонтёры, камеры
     "shift-routes.js",     # маршруты смены
     "place-search.js",
+    "landmarks.js",
     "shift.js",            # движение машин и режим погоды
 ]
 

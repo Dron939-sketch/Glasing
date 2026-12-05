@@ -52,6 +52,9 @@ let volunteerPicking=false, volunteerPoint=null;
 function rememberedVisit(){try{return localStorage.getItem("snow.visit");}catch{return null;}}
 const savedVisit=new URLSearchParams(location.hash.slice(1)).get("visit")||rememberedVisit();
 let visit=savedVisit||crypto.randomUUID(), hasVisit=Boolean(savedVisit);
+const visitActions={active:"Моя уборка · приложить фото",pending:"Мой отчёт · на проверке",revise:"Мой отчёт · уточнить",approved:"Моя уборка · подтверждена"};
+function visitAction(state){byId("vol-open").textContent=hasVisit?(visitActions[state]||"Моя уборка"):"Я волонтёр";}
+visitAction();
 function volMessage(message){byId("vol-msg").textContent=message;}
 async function visitRequest(suffix,body){
   const r=await fetch("/api/volunteer/"+encodeURIComponent(visit)+suffix,{method:body?"PUT":"GET",cache:"no-store",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
@@ -59,7 +62,10 @@ async function visitRequest(suffix,body){
   return r.json();
 }
 async function volunteerStatus(){
+  const identity=visit;
   const r=await visitRequest("");
+  if(visit!==identity)return;
+  visitAction(r.state);
   byId("vol-start").hidden=true;byId("vol-progress").hidden=false;
   const labels={active:"Уборка начата",pending:"Отчёт у диспетчера",revise:"Нужно уточнение",approved:"Уборка подтверждена"};
   byId("vol-stage").textContent=[r.site,labels[r.state],r.area?r.area+" м²":"",r.note].filter(Boolean).join(" · ");
@@ -124,7 +130,11 @@ byId("vol-hide").onclick=async()=>{
 byId("vol-refresh").onclick=openVolunteer;
 byId("vol-next").onclick=()=>{
   hasVisit=false;visit=crypto.randomUUID();localStorage.removeItem("snow.visit");history.replaceState(null,"",location.pathname+location.search);
-  volunteerPoint=null;byId("vol-begin").disabled=true;byId("vol-point").textContent="Участок ещё не выбран";byId("vol-site").value="";
+  visitAction();volunteerPoint=null;byId("vol-begin").disabled=true;byId("vol-point").textContent="Участок ещё не выбран";byId("vol-site").value="";
   byId("vol-progress").hidden=true;openVolunteer();
 };
 if(location.hash.startsWith("#visit="))openVolunteer();
+else if(hasVisit)volunteerStatus().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{
+  if(hasVisit&&!document.hidden&&!volunteerDialog.open)volunteerStatus().catch(()=>{});
+});
