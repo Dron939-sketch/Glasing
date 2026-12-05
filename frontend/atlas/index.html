@@ -6,17 +6,17 @@
 <meta property="og:title" content="Уборка рядом — карта уборки снега в Коломне">
 <meta property="og:description" content="Где техника сейчас, что в плане, когда убирали вашу улицу. Жалобы, волонтёры, рейтинг.">
 <meta property="og:image" content="crew-stop.webp">
-<link rel="stylesheet" href="all.css?v=district-board4">
-<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=district-board4"></script></head>
+<link rel="stylesheet" href="all.css?v=my-stop1">
+<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=my-stop1"></script></head>
 <body class="resident" data-section="map"><header class="civic-header"><div class="civic-region">Городской округ Коломна</div>
 <div class="civic-title"><h1>Уборка рядом</h1></div>
 <nav class="civic-menu" aria-label="Разделы сервиса"><button type="button" id="nav-map"><span>Карта</span></button><button type="button" id="nav-sites"><span>Участки уборки</span></button><button type="button" id="nav-ranking"><span>Рейтинг волонтёров</span></button></nav></header>
 <main><section class="atlas"><form id="search"><input id="query" type="search" aria-label="Улица, дом, остановка или населённый пункт" placeholder="Улица, дом или остановка" autocomplete="off" required><button>Найти</button><button id="geo" type="button">Моё место</button></form>
-<div id="address-results" hidden aria-label="Результаты поиска"></div><p id="address-note" role="status"></p>
+<details id="my-places"><summary>Мои места</summary><div id="my-place-list"></div></details><div id="address-results" hidden aria-label="Результаты поиска"></div><p id="address-note" role="status"></p>
 <p id="street-info" hidden role="status"></p>
 <div class="map-actions"><button id="new" class="primary">Сообщить о проблеме</button><button id="vol-open">Я волонтёр</button></div><div class="point-hint"><p id="pick-hint" hidden role="status"></p><button type="button" id="pick-cancel">Отменить выбор</button></div><div class="map-frame"><button id="legend-open" type="button" aria-haspopup="dialog" aria-controls="legend">Слои и вид</button>
 <div id="map" aria-label="Карта дорог, домов, рек и населённых пунктов округа"></div>
-<section id="place-sheet" aria-labelledby="place-title" hidden><button id="place-close" aria-label="Закрыть карточку">×</button><p id="place-headline" hidden></p><small id="place-kind"></small><h2 id="place-title" tabindex="-1"></h2><button id="place-expand" type="button" aria-expanded="false" aria-controls="place-work">Развернуть</button><div id="place-work" aria-live="polite"></div><button id="place-report" class="primary">Сообщить о проблеме здесь</button></section>
+<section id="place-sheet" aria-labelledby="place-title" hidden><button id="place-close" aria-label="Закрыть карточку">×</button><p id="place-headline" hidden></p><small id="place-kind"></small><h2 id="place-title" tabindex="-1"></h2><button id="place-save" aria-pressed="false">Сохранить место</button><div id="stop-conditions" hidden></div><button id="place-expand" type="button" aria-expanded="false" aria-controls="place-work">Развернуть</button><div id="place-work" aria-live="polite"></div><button id="place-report" class="primary">Сообщить о проблеме здесь</button></section>
 <div class="map-caption" id="layer-note" role="status"></div></div>
 <small id="registry-time" role="status"></small><div class="scope"><button id="whole">Весь округ</button><button id="city">Коломна</button><button id="ozery">Озёры</button></div></section>
 <section class="card"><section id="shift-panel"><div class="shift-cover"><h2 id="shift-heading">Смена на карте</h2><p id="shift-mode" class="shift-mode" role="status"></p></div>

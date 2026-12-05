@@ -9,10 +9,67 @@ function searchWords(value){
 function record(title,kind,lat,lon){
   return {title,kind,lat,lon,words:searchWords(title+" "+kind)};
 }
+const stopBook=winterDetail.stops.filter(([,lat,lon])=>inDistrict(lat,lon)).map(([name,lat,lon])=>record(name,"Остановка",lat,lon));
+for(const route of shiftRoutes.filter(r=>r.walk)){
+  route.platforms.forEach(([lat,lon],i)=>{
+    if(stopBook.some(p=>Math.abs(p.lat-lat)<0.00001&&Math.abs(p.lon-lon)<0.00001))return;
+    const name=[i?route.end:route.start,route.locality].filter(Boolean).join(" · ");
+    stopBook.push(record(name,"Остановка",lat,lon));
+  });
+}
+function nearestStop(lat,lon){
+  const origin=L.latLng(lat,lon);
+  let stop=null,distance=Infinity;
+  for(const item of stopBook){
+    const meters=origin.distanceTo([item.lat,item.lon]);
+    if(meters<distance){stop=item;distance=meters;}
+  }
+  return {stop,distance};
+}
+function publicPlaceTitle(site){
+  const {stop,distance}=nearestStop(site.lat,site.lon);
+  if(stop&&distance<=80)return "У остановки «"+stop.title+"»";
+  const point=L.latLng(site.lat,site.lon);
+  let nearest=null,best=Infinity;
+  for(const [name,,lat,lon] of geo.places){
+    const d=point.distanceTo([lat,lon]);
+    if(d<best){nearest=name;best=d;}
+  }
+  return nearest?"Ориентир · "+nearest:"Участок уборки";
+}
+const savedKey="kolomna.saved-places.v1";
+function readPlaces(){
+  try{
+    const rows=JSON.parse(localStorage.getItem(savedKey)||"[]");
+    return Array.isArray(rows)?rows.filter(p=>p&&typeof p.title==="string"&&typeof p.kind==="string"&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&inDistrict(p.lat,p.lon)):[];
+  }catch{return [];}
+}
+function placeKey(p){return [p.lat.toFixed(5),p.lon.toFixed(5)].join(",");}
+function renderSaved(){
+  const list=byId("my-place-list"),rows=readPlaces();list.replaceChildren();
+  if(!rows.length)list.textContent="Выберите остановку, дом или точку на карте и нажмите «Сохранить место».";
+  for(const p of rows)list.append(button(p.title,()=>{byId("my-places").open=false;selectPlace(p);}));
+  if(currentPlace){
+    const exists=rows.some(p=>placeKey(p)===placeKey(currentPlace));
+    byId("place-save").textContent=exists?"★ В моих местах":"☆ Сохранить место";
+    byId("place-save").setAttribute("aria-pressed",String(exists));
+    byId("place-save").title=exists?"Убрать из моих мест":"Сохранить на этом устройстве";
+  }
+}
+byId("place-save").onclick=()=>{
+  if(!currentPlace)return;
+  const {title,kind,lat,lon,siteId}=currentPlace,rows=readPlaces();
+  const next=rows.filter(p=>placeKey(p)!==placeKey(currentPlace));
+  if(next.length===rows.length)next.push({title,kind,lat,lon,siteId});
+  try{localStorage.setItem(savedKey,JSON.stringify(next));renderSaved();}
+  catch{byId("address-note").textContent="Браузер не смог сохранить место на устройстве.";}
+};
+window.addEventListener("storage",e=>{if(e.key===savedKey)renderSaved();});
+renderSaved();
 const addressBook=[
   ...Array.from(STREET_INDEX.values(),street=>{const center=map.unproject([(street.minX+street.maxX)/2,(street.minY+street.maxY)/2],16);return record(street.name,"Улица",center.lat,center.lng);}),
   ...geo.places.map(([name,,lat,lon])=>record(name,"Населённый пункт",lat,lon)),
-  ...winterDetail.stops.filter(([,lat,lon])=>inDistrict(lat,lon)).map(([name,lat,lon])=>record(name,"Остановка",lat,lon))
+  ...stopBook
 ];
 function loadHouses(){
   if(!houseRequest)houseRequest=fetch("addresses.json").then(r=>{
@@ -137,7 +194,7 @@ function selectPlace(place){
   hideSuggestions();closePlace();streetHighlight.clearLayers();byId("street-info").hidden=true;byId("address-note").textContent="";
   if(place.kind==="Улица"){searchStreet(place.title);placeQuery.value=place.title;return;}
   if(place.kind==="Населённый пункт")window.selectShiftTerritory?.(place.title);
-  currentPlace=place;placeQuery.value=place.title;
+  currentPlace=place;renderSaved();placeQuery.value=place.title;
   const zoom=place.kind==="Населённый пункт"?14:17,point=L.latLng(place.lat,place.lon);
   const compact=window.matchMedia("(max-width:720px)").matches;
   const offset=compact?L.point(0,70):L.point(Math.min(156,map.getSize().x*.21),0);
@@ -157,6 +214,21 @@ function renderPlaceWork(){
   const signature=JSON.stringify([nearby,verified,siteOffline]);
   if(signature===workSignature)return;
   workSignature=signature;
+  const conditions=byId("stop-conditions");
+  conditions.hidden=p.kind!=="Остановка";conditions.replaceChildren();
+  if(!conditions.hidden){
+    for(const [label,category] of [["Дорога","Не расчищена дорога"],["Площадка","Снег на остановке"],["Подход","Завален пешеходный подход"]]){
+      const matches=nearby.filter(({site})=>site.street===category);
+      const item=matches.find(({site})=>site.status!=="closed")||matches[0];
+      const row=document.createElement("div"),name=document.createElement("strong");
+      name.textContent=label;
+      row.append(name,document.createTextNode(item?siteStatus[item.site.status]+" · №"+item.site.id:
+        siteOffline?"Реестр недоступен":!siteCheckTime?"Проверяем…":"Нет обращений рядом"));
+      conditions.append(row);
+    }
+    const note=document.createElement("small");note.textContent=siteOffline?"Последние доступные сведения · радиус 100 м":"По обращениям в радиусе 100 м";
+    conditions.prepend(note);
+  }
   const box=byId("place-work");box.replaceChildren();
   const headline=byId("place-headline");headline.hidden=nearby.length!==1;headline.textContent=nearby.length===1?cleanupHeadline(nearby[0].site):"";
   if(!nearby.length){
@@ -187,8 +259,8 @@ byId("place-report").onclick=()=>{
 for(const id of ["new","vol-open","whole","city","ozery"])byId(id).addEventListener("click",closePlace);
 map.on("click",e=>{
   if(e.volunteerSelection||placing||volunteerPicking||document.body.classList.contains("picking")||map.getZoom()<14)return;
-  const nearest=winterDetail.stops.map(([title,lat,lon])=>({title,lat,lon,d:e.latlng.distanceTo([lat,lon])})).sort((a,b)=>a.d-b.d)[0];
-  if(nearest&&nearest.d<25)selectPlace({...nearest,kind:"Остановка"});
+  const {stop,distance}=nearestStop(e.latlng.lat,e.latlng.lng);
+  if(stop&&distance<25)selectPlace(stop);
   else selectPlace(record("Выбранная точка","Участок карты",e.latlng.lat,e.latlng.lng));
 });
 

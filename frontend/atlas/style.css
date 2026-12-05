@@ -379,3 +379,9 @@ input,select,textarea,button{border-radius:var(--r-12)}
 #sites-routes summary,#site-log summary,#scope-sites summary{cursor:pointer;font-weight:600}
 #sites-route-links button{text-align:start;width:100%;margin:3px 0}
 .scope button[aria-pressed=true]{background:#e2f2ef;border-color:#14766c}
+
+#my-places{margin:4px 10px 8px}#my-places summary{cursor:pointer;width:fit-content;color:#14655e;font-weight:600}
+#my-place-list{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;font-size:14px}
+#place-save{min-height:32px;font-size:14px}#place-save[aria-pressed=true]{color:#056052;background:#e2f2eb}
+#stop-conditions{margin:8px 0;padding:8px 10px;border-radius:8px;background:#eef5f5;font-size:13px}
+#stop-conditions div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}

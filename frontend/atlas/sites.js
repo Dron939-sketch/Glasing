@@ -18,7 +18,7 @@ function cleanupHeadline(site){
 function fillSiteCard(site){
   byId("site-again").hidden=site.status!=="closed";
   byId("site-follow").querySelector("[value=confirm]").hidden=site.status==="closed";
-  byId("site-title").textContent=site.street+" · участок №"+site.id;
+  byId("site-title").textContent=publicPlaceTitle(site)+" · участок №"+site.id;
   byId("site-status").textContent=cleanupHeadline(site);
   byId("site-plan").textContent=[siteStatus[site.status],site.team||"Исполнитель пока не назначен"].join(" · ");
   byId("site-comment").textContent=site.reason||"";
@@ -56,7 +56,7 @@ function openSubscription(site){
   selectedSite=site.id;fillSiteCard(site);byId("site-feedback").textContent="";
   byId("site-follow").reset();byId("site-card").showModal();
 }
-function openSite(site){if(document.body.dataset.section!=="map")navigateSection("map");selectPlace({title:site.street,kind:"Участок №"+site.id,lat:site.lat,lon:site.lon,siteId:site.id});}
+function openSite(site){if(document.body.dataset.section!=="map")navigateSection("map");selectPlace({title:publicPlaceTitle(site),kind:"Участок №"+site.id,lat:site.lat,lon:site.lon,siteId:site.id});}
 function nearbySites(){
   const box=byId("near-sites");box.replaceChildren();box.hidden=true;
   if(!placing||!draft)return;
@@ -105,8 +105,8 @@ function renderSitesBoard(){
   const list=byId("site-links");list.replaceChildren();
   for(const site of rows){
     const row=document.createElement("li"),title=document.createElement("strong"),detail=document.createElement("p");
-    title.textContent=site.street+" · №"+site.id;
-    detail.textContent=[siteStatus[site.status],cleanupHeadline(site),site.team].filter(Boolean).join(" · ");
+    title.textContent=publicPlaceTitle(site);
+    detail.textContent=["№"+site.id,site.street,siteStatus[site.status],cleanupHeadline(site),site.team].filter(Boolean).join(" · ");
     row.append(title,detail,button("История участка",()=>openSubscription(site)),button("На карте",()=>{selectLayer("reports",true);openSite(site);}));
     list.append(row);
   }
