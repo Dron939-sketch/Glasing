@@ -403,7 +403,7 @@ body.resident{--accent:#325c92;--accent-strong:#234773;--accent-soft:#eaf0f8;--n
 #load-track i{background:#325c92}
 #shift-panel .shift-cover{background:#325c92}
 .shift-cover::before{background-image:linear-gradient(90deg,#234773 8%,rgba(35,71,115,.88) 45%,rgba(35,71,115,.25)),url(kolomna-river.webp)}
-[data-cover=ozery] .shift-cover::before{background:linear-gradient(90deg,#234773 calc(100% - 130px),transparent calc(100% - 40px)),url(ozery-trinity.webp) right center/138px auto no-repeat}
+[data-cover=ozery] .shift-cover::before{background:linear-gradient(90deg,#234773 3%,rgba(35,71,115,.83) 39%,rgba(35,71,115,.10) 76%),url(ozery-winter.webp) center top/cover no-repeat}
 [data-cover=district] .shift-cover::before{background:linear-gradient(110deg,#234773,#5079aa)}
 #oz-credit{display:block;color:#545468;margin-top:3px}#oz-credit[hidden]{display:none}
 #shift-trip:not([hidden]){padding:10px 12px;background:#f5f7fb;border-left:3px solid #325c92;border-radius:6px;white-space:normal}
