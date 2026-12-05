@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Уборка рядом — карта уборки снега в Коломне</title>
 <meta name="description" content="Карта уборки снега в городском округе Коломна: где техника, что в плане, когда убирали вашу улицу. Жалобы жителей, волонтёры, рейтинг.">
-<meta name="theme-color" content="#152744">
+<meta name="theme-color" content="#325c92">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Уборка рядом — карта уборки снега в Коломне">
 <meta property="og:description" content="Где техника сейчас, что в плане, когда убирали вашу улицу. Жалобы, волонтёры, рейтинг.">
 <meta property="og:image" content="crew-stop.webp">
-<link rel="stylesheet" href="all.css?v=my-stop1">
-<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=my-stop2"></script></head>
+<link rel="stylesheet" href="all.css?v=civic-trip1">
+<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=civic-trip1"></script></head>
 <body class="resident" data-section="map"><header class="civic-header"><div class="civic-region">Городской округ Коломна</div>
 <div class="civic-title"><h1>Уборка рядом</h1></div>
 <nav class="civic-menu" aria-label="Разделы сервиса"><button type="button" id="nav-map"><span>Карта</span></button><button type="button" id="nav-sites"><span>Участки уборки</span></button><button type="button" id="nav-ranking"><span>Рейтинг волонтёров</span></button></nav></header>
@@ -20,13 +20,13 @@
 <div class="map-caption" id="layer-note" role="status"></div></div>
 <small id="registry-time" role="status"></small><div class="scope"><button id="whole">Весь округ</button><button id="city">Коломна</button><button id="ozery">Озёры</button></div></section>
 <section class="card"><section id="shift-panel"><div class="shift-cover"><h2 id="shift-heading">Смена на карте</h2><p id="shift-mode" class="shift-mode" role="status"></p></div>
-<div class="shift-resources"><h3>Расчётный состав смены</h3>
+<small id="oz-credit" hidden>Троицкий храм в Озёрах · <a href="https://commons.wikimedia.org/wiki/File:Ozyory_08-2016_img07_Trinity_Church.jpg">фото A.Savin</a> · <a href="https://artlibre.org/licence/lal/en/">Free Art License</a></small><div class="shift-resources"><h3>Расчётный состав смены</h3>
 <dl class="shift-metrics"><div><dt>Машин</dt><dd id="metric-machines">—</dd></div><div><dt>Рабочих</dt><dd id="metric-people">—</dd></div><div><dt>Бригад</dt><dd id="metric-crews">—</dd></div></dl>
 <p id="shift-count"></p><button id="scope-routes" type="button" hidden>Показать маршруты на карте</button><details id="scope-sites" hidden><summary id="scope-sites-title">Участки рядом</summary><ul id="scope-site-links"></ul></details></div>
 <div class="shift-load"><div id="workload"><span>Расчётная загрузка</span><strong id="load-value">—</strong></div>
 <div id="load-track" aria-hidden="true" hidden><i></i></div></div>
-<div class="shift-weather"><img id="weather-icon" alt="" hidden width="48" height="48"><div><h3>Погода в Коломне</h3><p id="weather-info" role="status">Запрашиваем погоду…</p></div><strong id="weather-temp"></strong></div>
-<label>Маршрут смены<select id="shift-unit"><option value="">Все машины и бригады</option></select></label><p id="shift-trip"></p><img id="crew-scene" hidden alt="Бригада расчищает подход к остановке, рядом припаркована Газель"><small id="crew-caption" hidden></small></section><h2>Помощь рядом</h2><p id="notice" role="status">Отметьте место на карте. Ответ диспетчера придёт на вашу почту.</p>
+<div class="shift-weather"><img id="weather-icon" alt="" hidden width="48" height="48"><div><h3 id="weather-location">Погода в Коломне</h3><p id="weather-info" role="status">Запрашиваем погоду…</p></div><strong id="weather-temp"></strong></div>
+<label>Маршрут смены<select id="shift-unit"><option value="">Все машины и бригады</option></select></label><section id="shift-trip"><p id="trip-label"></p><strong id="trip-main"></strong><p id="trip-time"></p><details id="trip-details" hidden><summary>Подробности маршрута</summary><p id="trip-data"></p></details></section><img id="crew-scene" hidden alt="Бригада расчищает подход к остановке, рядом припаркована Газель"><small id="crew-caption" hidden></small></section><h2>Помощь рядом</h2><p id="notice" role="status">Отметьте место на карте. Ответ диспетчера придёт на вашу почту.</p>
 
 <section id="site-list" hidden><div class="sites-heading"><h2 tabindex="-1">Участки уборки</h2><button class="primary" id="sites-report">Сообщить о проблеме</button></div>
 <div class="sites-filters"><label>Территория<select id="sites-area"><option value="">Весь округ</option></select></label>

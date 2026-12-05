@@ -2,7 +2,7 @@
 if(!document.body.classList.contains("picking"))startShift();
 function startShift(){
   const selector=byId("shift-unit"), panel=byId("shift-trip");
-  let weatherFactor=1;
+
   const startTime=Date.now()/1000;
   const special=[
     {kind:"tipper",name:"Самосвал",task:"вывоз снега",prefix:"С"},
@@ -27,7 +27,7 @@ function startShift(){
       L.circleMarker(p,{bubblingMouseEvents:false,radius:6,color:"#fff",weight:2,fillColor:"#007a70",fillOpacity:1})
         .on("click",()=>{if(!placing&&!volunteerPicking)selectPlace({title:k?route.end:route.start,kind:"Остановка",lat:p[0],lon:p[1]});}).bindTooltip(k?route.end:route.start,{permanent:true,direction:"top"}).addTo(platforms);
     });
-    return {clock:startTime,phase:startTime+index*139,role,route,coords,projected,distance,name,path,marker,platforms,speed:route.walk?5:3.3};
+    return {factor:1,clock:startTime,phase:startTime+index*139,role,route,coords,projected,distance,name,path,marker,platforms,speed:route.walk?5:3.3};
   });
   let territory="", visibleJobs=jobs;
   const areaSelector=byId("sites-area");
@@ -52,6 +52,8 @@ function startShift(){
   document.addEventListener("sites-refreshed",showLocalSites);
   function setTerritory(name, frame=false){
     territory=name;
+    byId("shift-panel").dataset.cover=name==="Озёры"?"ozery":name&&name!=="Коломна"?"district":"kolomna";
+    byId("oz-credit").hidden=name!=="Озёры";
     visibleJobs=jobs.filter(job=>!name||(job.route.locality||"Коломна")===name);
     selector.replaceChildren(new Option(name?"Все маршруты территории":"Все машины и бригады",""));
     for(const job of visibleJobs){
@@ -82,7 +84,7 @@ function startShift(){
     }
     renderSitesBoard();
     byId("scope-sites").open=false;showLocalSites();
-    selectTrip(frame);
+    selectTrip(frame);updateWeather();
   }
   window.selectShiftTerritory=setTerritory;
   byId("scope-routes").onclick=()=>{selector.value="";selectTrip();byId("map").scrollIntoView({block:"center"});};
@@ -92,7 +94,7 @@ function startShift(){
   function tick(){
     const now=Date.now()/1000;
     for(const [i,job] of jobs.entries()){
-      const {coords,distance,route}=job,total=distance[distance.length-1],speed=job.speed*weatherFactor;
+      const {coords,distance,route}=job,total=distance[distance.length-1],speed=job.speed*job.factor;
       const drive=total/speed, service=route.walk?6*60:0, half=drive+service;
       const phase=(job.phase+now-job.clock)%(2*half),forward=phase<half;
       const elapsed=phase%half,cleaning=elapsed>=drive;
@@ -112,11 +114,16 @@ function startShift(){
       }
       if(selector.value===String(i)){
         const remaining=forward?total-traveled:traveled;
-        panel.textContent="Расчётный маршрут · "+job.name+(route.walk?(cleaning?" · ручная расчистка, 3 человека":" · переезд на Газели, 3 человека"):job.role?" · "+(job.role.kind==="tipper"?(forward?"везёт снег на расчётную площадку приёма":"возвращается к месту погрузки"):job.role.task):" · снегоочиститель")+
-          (cleaning?"":" · "+job.progress+"% пути")+
-          "\nОткуда: "+(forward?route.start:route.end)+"\nКуда: "+(forward?route.end:route.start)+
-          "\nРасчётное положение на "+new Date(now*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"})+" МСК: "+job.marker.getLatLng().lat.toFixed(5)+", "+job.marker.getLatLng().lng.toFixed(5)+
-          (cleaning?"\nОстановка «"+(forward?route.end:route.start)+"» · до выезда "+Math.ceil((half-elapsed)/60)+" мин":"\nДо конца маршрута: "+Math.round(remaining)+" м · около "+Math.ceil(remaining/speed/60)+" мин");
+        const from=forward?route.start:route.end, to=forward?route.end:route.start;
+        const minutes=Math.ceil((cleaning?half-elapsed:remaining/speed)/60);
+        byId("trip-label").textContent=job.name+(route.walk?" · 3 человека":"")+" · расчёт";
+        byId("trip-main").textContent=cleaning?"Расчищает остановку «"+to+"»":(route.walk?"Едет к остановке «"+to+"»":"Следует к участку · "+to);
+        byId("trip-time").textContent=cleaning?"До выезда — "+minutes+" мин":"До прибытия — около "+minutes+" мин · "+Math.round(remaining)+" м";
+        const point=job.marker.getLatLng(),clock=new Date(now*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"});
+        byId("trip-data").textContent=from+" → "+to+"\n"+(cleaning?"Следующая остановка · "+from:
+          (job.role?.task||(route.walk?"Переезд на Газели":"Механизированная уборка"))+" · "+job.progress+"% пути")+
+          "\nРасчётное положение в "+clock+" МСК · "+point.lat.toFixed(5)+", "+point.lng.toFixed(5);
+
       }
     }
     const crews=visibleJobs.filter(job=>job.route.walk).length;
@@ -142,7 +149,13 @@ function startShift(){
       const bounds=chosen===""?L.latLngBounds(visibleJobs.flatMap(job=>job.coords)):jobs[Number(chosen)].path.getBounds();
       map.fitBounds(bounds,{padding:[40,55],maxZoom:17,animate:false});
     }
-    panel.textContent=!visibleJobs.length?"":chosen===""?"Выберите машину или бригаду, чтобы увидеть направление, положение и время до конца участка.":"";
+    panel.hidden=!visibleJobs.length;
+    byId("trip-label").textContent="";
+    byId("trip-main").textContent=chosen===""?"Выберите машину или бригаду":"";
+    byId("trip-time").textContent="";
+    byId("trip-details").hidden=chosen==="";
+    byId("trip-details").open=false;
+    byId("trip-data").textContent="";
     const scene=byId("crew-scene"),showScene=chosen!==""&&jobs[Number(chosen)].route.walk;
     const caption=byId("crew-caption");
     if(showScene){
@@ -172,7 +185,7 @@ function startShift(){
     if(!best)return null;
     const distance=place.distanceTo(map.unproject(nearest,16));
     if(distance>400)return null;
-    const speed=best.speed*weatherFactor;
+    const speed=best.speed*best.factor;
     const service=best.route.walk?6*60:0;
     const cycle=Math.round((best.distance.at(-1)/speed+service)*2/60);
     const here=best.marker.getLatLng().distanceTo([lat,lon]);
@@ -188,21 +201,20 @@ function startShift(){
   selector.onchange=()=>selectTrip();
   let saved="";try{saved=localStorage.getItem("kolomna.shift.territory")||"";}catch{}
   if(saved&&!geo.places.some(p=>p[0]===saved))saved="";
-  setTerritory(saved,!saved);if(saved)locate(saved);setInterval(()=>{if(!document.hidden)tick();},2000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});
   const info=byId("weather-info"),load=byId("load-value");
   let latest=null;
   function setWeatherSpeed(nextFactor){
-    if(nextFactor!==weatherFactor){
+    {
       const now=Date.now()/1000;
       for(const job of jobs){
-        const distance=job.distance.at(-1),oldDrive=distance/(job.speed*weatherFactor),newDrive=distance/(job.speed*nextFactor);
+        if((job.route.locality||"Коломна")!==(territory||"Коломна")||job.factor===nextFactor)continue;
+        const distance=job.distance.at(-1),oldDrive=distance/(job.speed*job.factor),newDrive=distance/(job.speed*nextFactor);
         const service=job.route.walk?360:0,half=oldDrive+service,phase=(job.phase+now-job.clock)%(2*half);
         const elapsed=phase%half;
         job.phase=(phase>=half?newDrive+service:0)+(elapsed<oldDrive?elapsed*newDrive/oldDrive:newDrive+elapsed-oldDrive);
-        job.clock=now;
+        job.clock=now;job.factor=nextFactor;
       }
-      weatherFactor=nextFactor;tick();
+      tick();
     }
   }
   function weather(){
@@ -237,18 +249,34 @@ function startShift(){
     byId("load-track").classList.toggle("high",pct>=70);
     load.textContent=pct+"% · "+(pct>=90?"пиковая":pct>=70?"повышенная":pct>=50?"средняя":"обычная");
   }
-  let fetchingWeather=false,lastRequest=0;
+  const weatherCache=new Map();
+  let activeRequest=null,requestLocation="";
   async function updateWeather(){
-    if(fetchingWeather)return;
-    fetchingWeather=true;lastRequest=Date.now();
+    const name=territory||"Коломна",place=geo.places.find(p=>p[0]===name);
+    if(!place)return;
+    const cached=weatherCache.get(name);
+    byId("weather-location").textContent=name==="Озёры"?"Погода в Озёрах":name==="Коломна"?"Погода в Коломне":"Погода · "+name;
+    if(activeRequest && requestLocation===name)return;
+    activeRequest?.abort();activeRequest=null;
+    requestLocation=name;latest=cached?.data||null;weather();
+    if(cached && Date.now()-cached.received<900000)return;
+    if(!latest)info.textContent="Запрашиваем погоду…";
+    const controller=new AbortController();activeRequest=controller;
+    const timeout=setTimeout(()=>controller.abort(),8000);
     try{
-      const res=await fetch("https://api.open-meteo.com/v1/forecast?latitude=55.09&longitude=38.77&current=temperature_2m,weather_code,snowfall&timeformat=unixtime",{signal:AbortSignal.timeout(8000)});
+      const url=new URL("https://api.open-meteo.com/v1/forecast");
+      url.search=new URLSearchParams({latitude:place[2],longitude:place[3],current:"temperature_2m,weather_code,snowfall",timeformat:"unixtime"});
+      const res=await fetch(url,{signal:controller.signal});
       if(!res.ok)throw Error();
       const data=(await res.json()).current;
-      if([data.time,data.temperature_2m,data.weather_code,data.snowfall].every(Number.isFinite))latest=data;
-    }catch{/* Leave a recent estimate visible until it expires. */}
-    fetchingWeather=false;weather();
+      if(controller===activeRequest && [data.time,data.temperature_2m,data.weather_code,data.snowfall].every(Number.isFinite)){
+        latest=data;weatherCache.set(name,{data,received:Date.now()});
+      }
+    }catch{/* Keep only observations belonging to the selected location. */}
+    finally{clearTimeout(timeout);if(controller===activeRequest){activeRequest=null;weather();}}
   }
-  updateWeather();setInterval(updateWeather,900000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden && Date.now()-lastRequest>=900000)updateWeather();});
+  setTerritory(saved,!saved);if(saved)locate(saved);setInterval(()=>{if(!document.hidden)tick();},2000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});
+  setInterval(updateWeather,900000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)updateWeather();});
 }

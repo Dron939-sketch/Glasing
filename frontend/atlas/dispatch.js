@@ -17,9 +17,9 @@ const DEMO_UNITS=[
   {id:"b1",kind:"brigade",name:"Бригада ручной уборки №1",lat:55.0805,lon:38.7790},
   {id:"b2",kind:"brigade",name:"Бригада ручной уборки №2",lat:55.0770,lon:38.7725},
   {id:"b3",kind:"brigade",name:"Бригада ручной уборки №3",lat:55.0818,lon:38.7832},
-  {id:"v1",kind:"volunteer",name:"Двор на Октябрьской",lat:55.0812,lon:38.7810,area:420,jobs:3},
-  {id:"v2",kind:"volunteer",name:"Подход к школе №16",lat:55.0784,lon:38.7748,area:280,jobs:2},
-  {id:"v3",kind:"volunteer",name:"Остановка «Красная заря»",lat:55.0756,lon:38.7699,area:160,jobs:1},
+  {id:"v1",kind:"volunteer",name:"Снежный Лис",site:"двор на Октябрьской",lat:55.0812,lon:38.7810,area:420,jobs:3},
+  {id:"v2",kind:"volunteer",name:"Фонарь",site:"подход к школе № 16",lat:55.0784,lon:38.7748,area:280,jobs:2},
+  {id:"v3",kind:"volunteer",name:"ВаряВарежка",site:"остановка «Красная заря»",lat:55.0756,lon:38.7699,area:160,jobs:1},
   // Пропущенные дворы: не «забыли», а перебросили технику по заявке Добродела.
   {id:"s1",kind:"skip",name:"Двор на ул. Свердлова, 1",lat:55.0799,lon:38.7766,
    reason:"Поступила заявка в Добродел по адресу ул. Октябрьской Революции, 12 — технику перебросили туда.",
@@ -67,7 +67,7 @@ function renderRoster(items,source){
       count++;
       const rank=typeof volunteerRankText==="function"?volunteerRankText(item.area):"";
       const detail=(item.area?item.area+" м² · работ: "+item.jobs:"0 м² · пока без места")+(rank?" · "+rank:"");
-      card.textContent+=" · "+detail;
+      card.textContent+=" · "+detail+(item.site?" · Убрано: "+item.site:"");
       if(item.has_portrait){
         const show=button("Показать фото",()=>{
           const img=new Image();img.alt="Волонтёр "+item.name;img.width=150;img.style.display="block";
@@ -77,7 +77,7 @@ function renderRoster(items,source){
         });
         card.append(document.createElement("br"),show);
       }
-      volunteers.push({name:item.name,area:Number(item.area)||0,jobs:item.jobs||0,id:item.id,lat:item.lat,lon:item.lon});
+      volunteers.push({site:item.site,name:item.name,area:Number(item.area)||0,jobs:item.jobs||0,id:item.id,lat:item.lat,lon:item.lon});
     }else if(item.brigade){card.textContent+=" · "+(roster.find(r=>r.id===item.brigade)?.name||"");}
     if(kind==="skip"){
       // Пропуск — не «забыли», а объяснимое решение. Причина важнее факта.
@@ -112,7 +112,9 @@ function renderRoster(items,source){
     const name=document.createElement("strong");name.textContent=person.name;
     const title=document.createElement("span");title.textContent=rank.title+" · "+person.area.toLocaleString("ru")+" м²";
     const goal=document.createElement("small");goal.textContent=rank.next?"До «"+rank.next+"» — "+rank.left.toLocaleString("ru")+" м²":"Высшая ступень";
-    words.append(name,title,goal);
+    words.append(name);
+    if(person.site){const site=document.createElement("span");site.textContent="Убрано · "+person.site;words.append(site);}
+    words.append(title,goal);
     const place=document.createElement("span");place.className="place";
     if(person.area>0 && rankPlace<=3){
       const medal=new Image(28,32);medal.alt="";medal.src="place-"+["gold","silver","bronze"][rankPlace-1]+".webp";place.append(medal);
@@ -127,7 +129,7 @@ function renderRoster(items,source){
     row.insertBefore(entry,row.firstChild);
     byId("ranks").append(row);
   }
-  byId("ranking-note").textContent=count?"Рейтинг по подтверждённой площади: кто больше убрал, тот и выше. При равной площади место общее.":"Волонтёров пока не зарегистрировали.";
+  byId("ranking-note").textContent=source==="Пример участка"?"Пример рейтинга · участники и результаты вымышлены.":count?"Рейтинг по подтверждённой площади: кто больше убрал, тот и выше. При равной площади место общее.":"Волонтёров пока не зарегистрировали.";
   refreshLayers();
   if(openedId)map.eachLayer(layer=>{if(layer.options?.registryId===openedId)layer.openPopup();});
 }

@@ -385,3 +385,27 @@ input,select,textarea,button{border-radius:var(--r-12)}
 #place-save{min-height:32px;font-size:14px}#place-save[aria-pressed=true]{color:#056052;background:#e2f2eb}
 #stop-conditions{margin:8px 0;padding:8px 10px;border-radius:8px;background:#eef5f5;font-size:13px}
 #stop-conditions div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+
+/* City portal palette sampled from the municipal winter design. */
+body.resident{--accent:#325c92;--accent-strong:#234773;--accent-soft:#eaf0f8;--n-900:#151528;--n-800:#242438;--n-100:#f6f6f6;--n-50:#f9f9f9;background:#fff;color:#151528}
+.civic-region{background:#325c92}
+.civic-menu{background:#f9f9f9}
+.civic-menu button[aria-current=page]{color:#234773;background:#eaf0f8;box-shadow:inset 0 -3px #325c92}
+@media(min-width:1380px){
+  body.resident{max-width:1366px;min-height:100vh;margin-inline:auto}
+  html:has(body.resident){background:#e31e27}
+}
+.map-actions #vol-open{background:#2ecc71;color:#10351f}
+#my-places summary,#load-value{color:#325c92}
+.scope button[aria-pressed=true],#place-save[aria-pressed=true]{background:#eaf0f8;color:#234773;border-color:#325c92}
+.sites-filters,.shift-metrics,#stop-conditions{background:#f6f6f6}
+.shift-metrics dd{color:#151528}.shift-metrics dt{color:#505064}
+#load-track i{background:#325c92}
+#shift-panel .shift-cover{background:#325c92}
+.shift-cover::before{background-image:linear-gradient(90deg,#234773 8%,rgba(35,71,115,.88) 45%,rgba(35,71,115,.25)),url(kolomna-river.webp)}
+[data-cover=ozery] .shift-cover::before{background:linear-gradient(90deg,#234773 calc(100% - 130px),transparent calc(100% - 40px)),url(ozery-trinity.webp) right center/138px auto no-repeat}
+[data-cover=district] .shift-cover::before{background:linear-gradient(110deg,#234773,#5079aa)}
+#oz-credit{display:block;color:#545468;margin-top:3px}#oz-credit[hidden]{display:none}
+#shift-trip:not([hidden]){padding:10px 12px;background:#f5f7fb;border-left:3px solid #325c92;border-radius:6px;white-space:normal}
+#trip-label,#trip-data{color:#485868;font-size:13px}#trip-main{display:block;color:#151528;font-size:18px;line-height:1.25}
+#trip-time{font-weight:650;color:#234773}#trip-details{margin-top:7px}#trip-details summary{cursor:pointer}#trip-data{white-space:pre-line}
