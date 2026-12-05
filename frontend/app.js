@@ -133,6 +133,18 @@
         color: '#0a7d5f', weight: 5, opacity: 0.45, lineCap: 'round'
       }).addTo(layers.vehicles);
     });
+
+    // бригады: сколько занято и какой процент парка на линии
+    if (data.brigades) {
+      $('brigades').hidden = false;
+      $('brigRow').innerHTML = '';
+      for (var i = 0; i < data.brigades.total; i++) {
+        var d = document.createElement('div');
+        d.className = 'brig' + (i >= data.brigades.busy ? ' free' : '');
+        $('brigRow').appendChild(d);
+      }
+      $('brigText').textContent = 'Заняты ' + data.brigades.busy + ' из ' + data.brigades.total + ' бригад';
+    }
   }
 
   // ---------- движение (демо) ----------
@@ -156,19 +168,6 @@
         if (v._line) v._line.setLatLngs(v._trail);
       });
     }, MOVE_MS);
-  }
-
-    // бригады
-    if (data.brigades) {
-      $('brigades').hidden = false;
-      $('brigRow').innerHTML = '';
-      for (var i = 0; i < data.brigades.total; i++) {
-        var d = document.createElement('div');
-        d.className = 'brig' + (i >= data.brigades.busy ? ' free' : '');
-        $('brigRow').appendChild(d);
-      }
-      $('brigText').textContent = 'Заняты ' + data.brigades.busy + ' из ' + data.brigades.total + ' бригад';
-    }
   }
 
   // ---------- карточка улицы ----------
