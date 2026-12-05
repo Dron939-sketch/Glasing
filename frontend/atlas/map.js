@@ -129,21 +129,9 @@ function showPlaces(){
 map.on("moveend",showPlaces);showPlaces();
 const byId=id=>document.getElementById(id);
 function normalize(s){return s.trim().toLocaleLowerCase("ru").replaceAll("ё","е");}
-const options=new Map();
-for(const [name,,lat,lon] of geo.places){
-  let key=name;if(options.has(normalize(key)))key=name+" ("+lat.toFixed(3)+", "+lon.toFixed(3)+")";
-  options.set(normalize(key),[lat,lon]);const o=document.createElement("option");o.value=key;byId("names").append(o);
+function locate(name){
+  const place=geo.places.find(p=>normalize(p[0])===normalize(name));
+  if(place)map.setView([place[2],place[3]],14);
+  return Boolean(place);
 }
-function locate(name){const pos=options.get(normalize(name));if(pos)map.setView(pos,14);return Boolean(pos);}
-byId("search").onsubmit=e=>{
-  e.preventDefault();
-  const q=byId("query"),value=q.value.trim();
-  if(!value)return;
-  // Сначала ищем улицу: это частый запрос. Если не нашли — населённый пункт.
-  if(typeof searchStreet==="function" && searchStreet(value))return;
-  if(locate(value))return;
-  q.setCustomValidity("Не нашли ни улицу, ни населённый пункт — проверьте название");
-  q.reportValidity();
-};
-byId("query").oninput=e=>e.target.setCustomValidity("");
 byId("whole").onclick=whole;byId("city").onclick=()=>locate("Коломна");byId("ozery").onclick=()=>locate("Озёры");

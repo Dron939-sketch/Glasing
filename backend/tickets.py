@@ -174,6 +174,7 @@ def answer(number: int, response: Answer, background: BackgroundTasks):
             (response.status,response.text.strip(),photo,number,response.version,time.time()-600))
         if not changed.rowcount:
             raise HTTPException(409,"Заявка обновилась. Проверьте очередь")
+        db.execute("INSERT OR REPLACE INTO site_updates VALUES(?,CURRENT_TIMESTAMP)", (number,))
         db.execute("INSERT OR REPLACE INTO site_plans VALUES(?,?,?,?)",(number,response.team.strip(),response.due,response.reason.strip()))
         public_status="В работе" if response.status=="working" else "Уборка закрыта"
         body=f"Участок №{number} · {public_status}\n"+plan_text(response.model_dump())

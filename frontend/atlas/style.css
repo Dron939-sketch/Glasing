@@ -103,3 +103,8 @@
 .rank-bar{height:6px;border-radius:3px;background:#e3eaf1;overflow:hidden;margin:2px 0 8px}
 .rank-bar i{display:block;height:100%;background:linear-gradient(90deg,#6ee7b7,#0a7d5f)}
 #ranks .rank-first .rank-bar i{background:linear-gradient(90deg,#f0c775,#d99a1f)}
+#address-results{max-height:230px;overflow:auto;padding:0 10px 8px}#address-results button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e0e7eb;border-radius:0}#address-results small,#place-work small{display:block;color:#486477}#address-note:not(:empty){margin:4px 12px 10px}
+#place-sheet{position:absolute;right:12px;bottom:44px;z-index:460;width:min(310px,44%);max-height:65%;overflow:auto;background:white;border-radius:14px;padding:15px;box-shadow:0 4px 22px #23394938}
+#place-sheet h2{font:700 20px/1.15 Georgia,serif;margin:4px 28px 8px 0}#place-close{position:absolute;right:5px;top:5px;border:0;font-size:22px;padding:2px 9px}#place-work p{margin:6px 0}#place-work small{margin:6px 0}#place-kind{color:#356969}#place-report{margin-top:6px}.picking #place-sheet{display:none}
+@media(max-width:720px){#place-sheet{width:auto;left:7px;right:7px;bottom:28px;max-height:52%;padding:10px 14px}#place-sheet h2{font-size:18px;margin-bottom:4px}}
+#place-expand{display:none}@media(max-width:720px){#place-expand{display:block;float:right;margin:0 0 4px 6px;border:0;color:#215e78;font-size:13px;padding:3px}#place-sheet.expanded{max-height:82%}}

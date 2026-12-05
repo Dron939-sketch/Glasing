@@ -23,8 +23,8 @@ function startShift(){
     path.on("click",choose);marker.on("click",choose);
     const platforms=L.layerGroup();
     if(route.walk)route.platforms.forEach((p,k)=>{
-      L.circleMarker(p,{radius:6,color:"#fff",weight:2,fillColor:"#007a70",fillOpacity:1})
-        .bindTooltip(k?route.end:route.start,{permanent:true,direction:"top"}).addTo(platforms);
+      L.circleMarker(p,{bubblingMouseEvents:false,radius:6,color:"#fff",weight:2,fillColor:"#007a70",fillOpacity:1})
+        .on("click",()=>{if(!placing&&!volunteerPicking)selectPlace({title:k?route.end:route.start,kind:"Остановка",lat:p[0],lon:p[1]});}).bindTooltip(k?route.end:route.start,{permanent:true,direction:"top"}).addTo(platforms);
     });
     return {clock:startTime,phase:startTime+index*139,role,route,coords,distance,name,path,marker,platforms,speed:route.walk?5:3.3};
   });

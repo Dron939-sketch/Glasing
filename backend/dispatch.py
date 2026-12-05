@@ -37,6 +37,7 @@ def database():
                 person TEXT PRIMARY KEY, visit INTEGER UNIQUE NOT NULL REFERENCES visits(id), image BLOB NOT NULL
             );
             CREATE TABLE IF NOT EXISTS ticket_addresses (ticket INTEGER PRIMARY KEY REFERENCES tickets(id), address TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS site_updates(ticket INTEGER PRIMARY KEY REFERENCES tickets(id), changed TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS site_plans (
                 ticket INTEGER PRIMARY KEY REFERENCES tickets(id), team TEXT NOT NULL, due TEXT NOT NULL, reason TEXT NOT NULL
             );

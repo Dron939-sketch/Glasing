@@ -46,6 +46,7 @@ function locateMe() {
   navigator.geolocation.getCurrentPosition(
     function (position) {
       const lat = position.coords.latitude, lon = position.coords.longitude;
+      if(!inDistrict(lat,lon)){setGeoNote("Вы за границей округа. Введите адрес.");reset();return;}
       if (hereMarker) hereMarker.remove();
       hereMarker = L.marker([lat, lon], {
         icon: L.divIcon({ className: "here-pin", html: "", iconSize: [18, 18], iconAnchor: [9, 9] }),
@@ -53,6 +54,7 @@ function locateMe() {
       }).addTo(map);
       map.setView([lat, lon], 16);
       const street = nearestStreetName(lat, lon);
+      selectPlace({title:street||"Рядом со мной",kind:"Местоположение",lat,lon});
       const accuracy = Math.round(position.coords.accuracy || 0);
       setGeoNote((street
         ? "Вы здесь · ближайшая улица: " + street

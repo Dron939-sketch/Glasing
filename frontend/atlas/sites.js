@@ -10,10 +10,11 @@ function fillSiteCard(site){
   byId("site-comment").textContent=site.reason||"";
   byId("site-count").textContent="Проблему подтвердили: "+site.confirmations;
 }
-function openSite(site){
+function openSubscription(site){
   selectedSite=site.id;fillSiteCard(site);byId("site-feedback").textContent="";
   byId("site-follow").reset();byId("site-card").showModal();
 }
+function openSite(site){selectPlace({title:site.street,kind:"Участок №"+site.id,lat:site.lat,lon:site.lon,siteId:site.id});}
 function nearbySites(){
   const box=byId("near-sites");box.replaceChildren();box.hidden=true;
   if(!placing||!draft)return;
@@ -30,9 +31,10 @@ async function loadPublicSites(){
   sitesLoading=true;
   try{
     const response=await fetch("/api/public/sites",{cache:"no-store",signal:AbortSignal.timeout(12000)});
-    if(!response.ok)return;
+    if(!response.ok)throw Error();
     const {items}=await response.json(), snapshot=JSON.stringify(items);
-    if(snapshot===lastSites)return;
+    siteCheckTime=Date.now();siteOffline=false;
+    if(snapshot===lastSites){renderPlaceWork();return;}
     lastSites=snapshot;sites=items;sitePins.clearLayers();
     const list=byId("site-links");list.replaceChildren();
     if(!sites.length)list.textContent="Зарегистрированных участков пока нет.";
@@ -42,13 +44,13 @@ async function loadPublicSites(){
         selectLayer("reports",true);map.setView([site.lat,site.lon],16);openSite(site);
       }));
       list.append(row);
-      L.circleMarker([site.lat,site.lon],{radius:9,color:site.status==="closed"?"#176e52":"#98510a",fillOpacity:.78})
+      L.circleMarker([site.lat,site.lon],{bubblingMouseEvents:false,radius:9,color:site.status==="closed"?"#176e52":"#98510a",fillOpacity:.78})
         .bindTooltip("Участок №"+site.id).on("click",()=>openSite(site)).addTo(sitePins);
     }
     const selected=sites.find(site=>site.id===selectedSite);
     if(selected && byId("site-card").open)fillSiteCard(selected);
-    nearbySites();
-  }catch{/* Keep the last visible map during a connection loss. */}
+    renderPlaceWork();nearbySites();
+  }catch{siteOffline=true;renderPlaceWork();}
   finally{sitesLoading=false;}
 }
 map.on("click",nearbySites);byId("kind").addEventListener("change",nearbySites);

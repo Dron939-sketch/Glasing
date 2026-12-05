@@ -37,9 +37,10 @@ def manage_link(token):
 def sites():
     with database() as db:
         rows = db.execute("""SELECT t.id,t.street,t.lat,t.lon,t.status,p.team,p.due,p.reason,
+            COALESCE(u.changed, CASE WHEN t.version=0 THEN t.created END) updated,
             1+(SELECT COUNT(*) FROM site_followers f WHERE f.ticket=t.id AND f.active=1 AND f.confirms=1
                 AND f.email!=t.email COLLATE NOCASE) confirmations
-            FROM tickets t LEFT JOIN site_plans p ON p.ticket=t.id
+            FROM tickets t LEFT JOIN site_plans p ON p.ticket=t.id LEFT JOIN site_updates u ON u.ticket=t.id
             WHERE t.lat IS NOT NULL AND t.lon IS NOT NULL AND (t.status!='closed' OR t.created>=datetime('now','-30 days'))
             ORDER BY t.id DESC""")
         return {"items":[{**dict(r),"street":r["street"] if r["street"] in CATEGORIES else "Уборка снега"} for r in rows]}

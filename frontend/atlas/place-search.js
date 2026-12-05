@@ -1,0 +1,112 @@
+"use strict";
+const placeResults=byId("address-results"),placeQuery=byId("query"),sheet=byId("place-sheet");
+let siteOffline=false,siteCheckTime=0,currentPlace=null,selectionPin=null,houseRequest=null,houseReady=false;
+let candidates=[],searchSerial=0,workSignature="";
+function searchWords(value){
+  return normalize(value).replace(/[^а-яa-z0-9/]+/gu," ").trim().split(/\s+/)
+    .filter(w=>w && !["ул","улица","дом","д","г","остановка"].includes(w));
+}
+function record(title,kind,lat,lon){
+  return {title,kind,lat,lon,words:searchWords(title+" "+kind)};
+}
+const addressBook=[
+  ...Array.from(STREET_INDEX.values(),street=>{const center=map.unproject([(street.minX+street.maxX)/2,(street.minY+street.maxY)/2],16);return record(street.name,"Улица",center.lat,center.lng);}),
+  ...geo.places.map(([name,,lat,lon])=>record(name,"Населённый пункт",lat,lon)),
+  ...winterDetail.stops.filter(([,lat,lon])=>inDistrict(lat,lon)).map(([name,lat,lon])=>record(name,"Остановка",lat,lon))
+];
+function loadHouses(){
+  if(!houseRequest)houseRequest=fetch("addresses.json").then(r=>{
+    if(!r.ok)throw Error();return r.json();
+  }).then(rows=>{
+    for(const [street,no,city,lat,lon] of rows)addressBook.push(record(street+", "+no+(city?" · "+city:""),"Дом",lat,lon));
+    houseReady=true;
+  }).catch(()=>{houseRequest=null;});
+  return houseRequest;
+}
+function hideSuggestions(){searchSerial++;candidates=[];placeResults.hidden=true;placeResults.replaceChildren();}
+async function searchPlaces(submitted=false){
+  const serial=++searchSerial,query=placeQuery.value.trim(),words=searchWords(query);
+  if(!words.length){hideSuggestions();byId("address-note").textContent="";return;}
+  byId("address-note").textContent=houseReady?"":"Загружаем адреса…";
+  await loadHouses();if(serial!==searchSerial)return;
+  const stopOnly=/остановк/iu.test(query);
+  candidates=addressBook.filter(row=>(!stopOnly||row.kind==="Остановка")&&words.every(w=>row.words.some(term=>
+    /^\d/u.test(w)?term===w:term.startsWith(w))))
+    .sort((a,b)=>Number(normalize(b.title)===normalize(query))-Number(normalize(a.title)===normalize(query))||a.words.length-b.words.length||a.title.localeCompare(b.title,"ru")).slice(0,10);
+  placeResults.replaceChildren();
+  if(submitted && candidates.length===1){selectPlace(candidates[0]);return;}
+  for(const item of candidates){
+    const same=candidates.filter(c=>c.title===item.title&&c.kind===item.kind).length>1;
+    const choice=button(item.title,()=>selectPlace(item));
+    const label=document.createElement("small");label.textContent=item.kind+(same?" · "+item.lat.toFixed(5)+", "+item.lon.toFixed(5):"");
+    choice.append(label);placeResults.append(choice);
+  }
+  placeResults.hidden=!candidates.length;
+  byId("address-note").textContent=!houseReady?"Справочник домов недоступен. Можно выбрать место на карте.":candidates.length?"":"Совпадений нет. Уточните адрес или выберите точку на карте.";
+}
+placeQuery.onfocus=loadHouses;placeQuery.oninput=()=>searchPlaces();
+byId("search").onsubmit=e=>{e.preventDefault();searchPlaces(true);};
+placeQuery.onkeydown=e=>{
+  if(e.key==="ArrowDown"&&!placeResults.hidden){e.preventDefault();placeResults.firstElementChild?.focus();}
+  if(e.key==="Escape")hideSuggestions();
+};
+function closePlace(){
+  sheet.classList.remove("expanded");byId("place-expand").textContent="Развернуть";byId("place-expand").setAttribute("aria-expanded","false");
+  sheet.hidden=true;currentPlace=null;workSignature="";
+  if(selectionPin){selectionPin.remove();selectionPin=null;}
+}
+function selectPlace(place){
+  hideSuggestions();closePlace();streetHighlight.clearLayers();byId("street-info").hidden=true;byId("address-note").textContent="";
+  if(place.kind==="Улица"){searchStreet(place.title);placeQuery.value=place.title;return;}
+  currentPlace=place;placeQuery.value=place.title;
+  const zoom=place.kind==="Населённый пункт"?14:17,point=L.latLng(place.lat,place.lon);
+  const compact=window.matchMedia("(max-width:720px)").matches;
+  const offset=compact?L.point(0,70):L.point(Math.min(156,map.getSize().x*.21),0);
+  map.setView(map.unproject(map.project(point,zoom).add(offset),zoom),zoom,{animate:false});
+  selectionPin=L.circleMarker(point,{radius:10,weight:3,color:"#113d59",fillColor:"#fff",fillOpacity:.9,interactive:false}).addTo(map);
+  byId("place-kind").textContent=place.kind;byId("place-title").textContent=place.title;
+  sheet.hidden=false;renderPlaceWork();byId("map").scrollIntoView({block:"center"});
+  byId("place-title").focus({preventScroll:true});
+}
+function renderPlaceWork(){
+  if(!currentPlace)return;
+  const p=currentPlace,point=L.latLng(p.lat,p.lon);
+  const nearby=sites.map(site=>({site,d:point.distanceTo([site.lat,site.lon])}))
+    .filter(row=>p.siteId?row.site.id===p.siteId:row.d<=100)
+    .sort((a,b)=>a.d-b.d);
+  const verified=siteCheckTime?new Date(siteCheckTime).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"}):"";
+  const signature=JSON.stringify([nearby,verified,siteOffline]);
+  if(signature===workSignature)return;
+  workSignature=signature;
+  const box=byId("place-work");box.replaceChildren();
+  if(!nearby.length){
+    const msg=document.createElement("p");
+    msg.textContent=siteOffline?"Связь с реестром недоступна.":!siteCheckTime?"Проверяем сведения…":"В радиусе 100 м в реестре участков работ нет.";
+    box.append(msg);
+  }
+  for(const {site,d} of nearby){
+    const line=document.createElement("p"),lead=document.createElement("strong");
+    lead.textContent=(p.siteId?"":site.street+" · "+Math.round(d)+" м · ")+siteStatus[site.status];
+    line.append(lead,document.createElement("br"),[site.team,site.due?"Срок: "+site.due.replace("T"," ")+" МСК":"Время уборки пока не назначено"].filter(Boolean).join(" · "));
+    if(site.reason)line.append(document.createElement("br"),site.reason);
+    if(site.updated)line.append(document.createElement("br"),"Обновлено "+new Date(site.updated.replace(" ","T")+"Z").toLocaleString("ru",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"})+" МСК");
+    box.append(line,button("Следить за участком №"+site.id,()=>openSubscription(site)));
+  }
+  if(verified){const stamp=document.createElement("small");stamp.textContent=(siteOffline?"Нет связи · последние сведения на ":"Реестр проверен в ")+verified+" МСК";box.append(stamp);}
+}
+byId("place-expand").onclick=()=>{
+  const expanded=sheet.classList.toggle("expanded");byId("place-expand").textContent=expanded?"Свернуть":"Развернуть";byId("place-expand").setAttribute("aria-expanded",String(expanded));
+};
+byId("place-close").onclick=()=>{closePlace();placeQuery.focus({preventScroll:true});};
+byId("place-report").onclick=()=>{
+  const p=currentPlace;if(!p)return;
+  closePlace();editor(true);map.fire("click",{latlng:L.latLng(p.lat,p.lon)});
+  byId("report-address").value=p.title.slice(0,150);
+};
+for(const id of ["new","vol-open","whole","city","ozery"])byId(id).addEventListener("click",closePlace);
+map.on("click",e=>{
+  if(placing||volunteerPicking||document.body.classList.contains("picking")||map.getZoom()<14)return;
+  const nearest=winterDetail.stops.map(([title,lat,lon])=>({title,lat,lon,d:e.latlng.distanceTo([lat,lon])})).sort((a,b)=>a.d-b.d)[0];
+  if(nearest&&nearest.d<25)selectPlace({...nearest,kind:"Остановка"});
+  else selectPlace(record("Выбранная точка","Участок карты",e.latlng.lat,e.latlng.lng));
+});

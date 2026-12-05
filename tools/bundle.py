@@ -28,6 +28,7 @@ ORDER = [
     "volunteer.js",
     "dispatch.js",         # техника, бригады, волонтёры, камеры
     "shift-routes.js",     # маршруты смены
+    "place-search.js",
     "shift.js",            # движение машин и режим погоды
 ]
 
