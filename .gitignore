@@ -8,3 +8,7 @@ node_modules/
 .DS_Store
 
 NUL
+
+# сжатые копии статики создаются при сборке
+frontend/**/*.gz
+frontend/atlas/geography.slim.js

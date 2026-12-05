@@ -25,10 +25,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-# Сжатие ответов: geography.js весит 3,8 МБ, на мобильном это минута загрузки.
-# gzip уменьшает геоданные в 5–7 раз.
-from fastapi.middleware.gzip import GZipMiddleware
-app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 # ---------- модели ----------
@@ -225,10 +221,33 @@ from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 web_root = Path(__file__).resolve().parent.parent / "frontend"
 if web_root.is_dir():
-    from fastapi.responses import RedirectResponse
+    from fastapi.responses import RedirectResponse, FileResponse
+    from fastapi import Request
+    import mimetypes
 
     @app.get("/", include_in_schema=False)
     def resident_home():
         return RedirectResponse("/atlas/", status_code=307)
+
+    # Тяжёлые файлы отдаём заранее сжатыми: tools/precompress.py кладёт рядом
+    # geography.js.gz. Сжатие на лету на слабом CPU стоило десятки секунд,
+    # готовый .gz отдаётся как есть.
+    @app.get("/atlas/{filename}", include_in_schema=False)
+    def atlas_asset(filename: str, request: Request):
+        if "/" in filename or "\\" in filename or filename.startswith("."):
+            raise HTTPException(status_code=404)
+        path = (web_root / "atlas" / filename).resolve()
+        if not path.is_file() or web_root.resolve() not in path.parents:
+            raise HTTPException(status_code=404)
+        packed = path.with_name(path.name + ".gz")
+        accepts_gzip = "gzip" in (request.headers.get("accept-encoding") or "").lower()
+        media = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        headers = {"Vary": "Accept-Encoding"}
+        if accepts_gzip and packed.is_file():
+            headers["Content-Encoding"] = "gzip"
+            headers["Cache-Control"] = "public, max-age=604800"
+            return FileResponse(str(packed), media_type=media, headers=headers)
+        headers["Cache-Control"] = "public, max-age=3600"
+        return FileResponse(str(path), media_type=media, headers=headers)
 
     app.mount("/", StaticFiles(directory=web_root, html=True), name="frontend")
