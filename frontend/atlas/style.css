@@ -413,21 +413,18 @@ body.resident{--accent:#325c92;--accent-strong:#234773;--accent-soft:#eaf0f8;--n
 @media(min-width:1500px){
   .winter-margin{position:fixed;inset-block:0;width:calc((100% - 1366px)/2);display:flex;flex-direction:column;justify-content:space-around;align-items:center;overflow:hidden;pointer-events:none}
   .winter-margin.left{left:0}.winter-margin.right{right:0}
-  .winter-margin i{display:block;width:min(78%,160px);flex:none;background-image:url(winter-symbols.jpg);background-repeat:no-repeat;mask-image:radial-gradient(ellipse at center,#000 58%,transparent 81%)}
-  .winter-margin .season-wordmark{width:min(97%,230px)}
-  .winter-margin .season-heart{background-image:url(winter-heart.jpg)}
+  .winter-margin i{display:block;width:min(78%,154px);height:min(19vh,160px);background:center/contain no-repeat}
+  .winter-margin span{font:italic 700 clamp(26px,3vw,52px)/.93 Georgia,serif;text-align:center;color:#fff4db;text-shadow:0 2px 6px #912534}
+  .winter-margin small{font-size:.54em;white-space:nowrap}
+  .winter-margin .local-tower{background-image:url(local-tower.webp)}
+  .winter-margin .local-skates{background-image:url(local-skates.webp)}
+  .winter-margin .local-bird{background-image:url(local-bird.webp)}
+  .winter-margin .local-kalach{background-image:url(local-kalach.webp)}
+  .winter-margin .local-pastila{background-image:url(local-pastila.webp)}
+  .winter-margin .local-sled{background-image:url(local-sled.webp)}
 }
 .map-data-credit .art-source{padding:0 6px 3px;max-width:230px}
 .map-data-credit .art-source summary{display:list-item;min-height:0;font:inherit;color:#325c92}
-.season-wordmark{aspect-ratio:892/455;background-size:179.372% auto;background-position:49.718% 46.517%}
-.season-skate{aspect-ratio:273/268;background-size:586.081% auto;background-position:13.188% 1.266%}
-.season-gift{aspect-ratio:310/310;background-size:516.129% auto;background-position:0.930% 98.305%}
-.season-tree{aspect-ratio:231/354;background-size:692.641% auto;background-position:3.944% 31.136%}
-.season-mitten{aspect-ratio:270/240;background-size:592.593% auto;background-position:59.023% 2.424%}
-.season-heart{aspect-ratio:365/388;background-size:328.767% auto;background-position:72.216% 45.296%}
-
-#weather-glyph{display:inline-flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;font:32px/1 "Apple Color Emoji","Segoe UI Emoji",sans-serif;white-space:nowrap;letter-spacing:-.24em;padding-right:.24em}
-#weather-glyph[hidden],#weather-icon[hidden]{display:none}
 #report-feedback:empty{display:none}
 @media(max-width:720px){
   .reporting #shift-panel{display:none}
@@ -435,3 +432,15 @@ body.resident{--accent:#325c92;--accent-strong:#234773;--accent-soft:#eaf0f8;--n
   #report button,#pick-cancel{min-height:44px}
   #report input,#report select,#report textarea{font-size:16px}
 }
+
+.reporting #notice{display:none}
+#report:not([hidden]){display:grid;gap:14px;border:0;padding:0}
+#report label{font-weight:650}
+#report :is(input,textarea,select){margin-top:5px;font-weight:400}
+.report-location{background:#f1f5fb;border:1px solid #d5e0ed;border-radius:12px;padding:12px}
+.report-pin,.report-actions{display:flex;align-items:center;gap:8px}
+.report-pin{justify-content:space-between;flex-wrap:wrap;margin-top:6px}
+#report #point{font-size:12px;margin:0}
+#move-point,#cancel{font-weight:500}
+#report-email-hint{margin-top:-10px;color:#516278}
+.report-actions #save{flex:1}

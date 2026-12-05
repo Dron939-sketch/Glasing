@@ -49,6 +49,7 @@ function editor(on){
   if(on&&!placing){byId("report-address").value="";autoAddress="";}
   if(on&&!placing)reportsWasOff=!shownLayers.has("reports");
   document.body.classList.toggle("reporting",on);
+  byId("help-title").textContent=on?"Сообщить о проблеме":"Помощь рядом";
   byId("report-feedback").textContent="";
   placing=on;draft=null;
   if(pin){pin.remove();pin=null;}

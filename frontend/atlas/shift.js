@@ -219,7 +219,7 @@ function startShift(){
   function weather(){
     if(!latest || Math.abs(Date.now()-latest.time*1000)>7200000){
       setWeatherSpeed(1);
-      byId("weather-icon").hidden=true;byId("weather-glyph").textContent="🌡️";byId("weather-glyph").hidden=false;byId("shift-mode").textContent="Статус — уточняется";byId("shift-mode").className="shift-mode";
+      byId("weather-icon").src="weather-unknown.webp";byId("shift-mode").textContent="Статус — уточняется";byId("shift-mode").className="shift-mode";
       info.textContent="Свежие данные о погоде пока недоступны.";byId("weather-temp").textContent="";byId("load-track").hidden=true;load.textContent="Нет данных";return;
     }
     const [temp,code,snow]=[latest.temperature_2m,latest.weather_code,latest.snowfall];
@@ -229,17 +229,15 @@ function startShift(){
     else if(icy)condition="переохлаждённые осадки";else if(code>=95)condition="гроза";else if(code>=51&&code<=57)condition="морось";else if(code>=61&&code<=82)condition="дождь";
     const place=geo.places.find(p=>p[0]===(territory||"Коломна"));
     const night=kolomnaNight(Date.now(),place[2],place[3]);
-    const symbol=icy?"ice":snowy?([75,86].includes(code)||snow>=.4?"heavy":"snow"):
-      !night&&(code===1||code===2)?"dry":null;
-    const glyph=byId("weather-icon"),emoji=byId("weather-glyph");
-    glyph.hidden=!symbol;emoji.hidden=Boolean(symbol);
-    if(symbol)glyph.src="weather-"+symbol+".webp";
-    else if(code===45||code===48)emoji.textContent="🌫️";
-    else if(code===0)emoji.textContent=night?"🌙":"☀️";
-    else if(code===1||code===2)emoji.textContent="☁️🌙";
-    else if(code>=95)emoji.textContent="⛈️";
-    else if(code>=51&&code<=82)emoji.textContent="🌧️";
-    else emoji.textContent="☁️";
+    let symbol="cloud";
+    if(icy)symbol="ice";
+    else if(snowy)symbol=[75,86].includes(code)||snow>=0.4?"heavy":"snow";
+    else if(code===0)symbol=night?"moon":"sun";
+    else if(code===1||code===2)symbol=night?"moon-cloud":"dry";
+    else if(code===45||code===48)symbol="fog";
+    else if(code>=95)symbol="storm";
+    else if(code>=51&&code<=82)symbol="rain";
+    byId("weather-icon").src="weather-"+symbol+".webp";
     const pct=snowy?([75,86].includes(code)||snow>=.4?95:75):icy?80:temp<=0&&code>=51?60:35;
     const modeBadge=byId("shift-mode");
     if(modeBadge){
