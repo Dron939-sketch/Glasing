@@ -105,13 +105,25 @@ function renderRoster(items,source){
   let rankPlace=0,prevArea=null;
   for(const [index,person] of volunteers.entries()){
     if(person.area!==prevArea){rankPlace=index+1;prevArea=person.area;}
-    const rank=typeof volunteerRankText==="function"?volunteerRankText(person.area):"";
+    const rank=volunteerRank(person.area);
     const row=document.createElement("li");
-    byId("ranks").append(row);
-    row.className=rankPlace===1?"rank-first":"";
-    const label=(rankPlace===1?"🥇 ":"")+rankPlace+". "+person.name+" · "+(person.area+" м²")+(rank?" · "+rank:"");
-    row.append(button(label,()=>{map.setView([person.lat,person.lon],16);
-      map.eachLayer(layer=>{if(layer.options?.registryId===person.id)layer.openPopup();});}));
+    const entry=button("",()=>{
+      map.setView([person.lat,person.lon],16);
+      map.eachLayer(layer=>{if(layer.options?.registryId===person.id)layer.openPopup();});
+      byId("map").scrollIntoView({block:"center"});
+    });
+    const badge=new Image(52,52);badge.src=rank.icon;badge.alt="";
+    const words=document.createElement("span");words.className="rank-words";
+    const name=document.createElement("strong");name.textContent=person.name;
+    const title=document.createElement("span");title.textContent=rank.title+" · "+person.area.toLocaleString("ru")+" м²";
+    const goal=document.createElement("small");goal.textContent=rank.next?"До «"+rank.next+"» — "+rank.left.toLocaleString("ru")+" м²":"Высшая ступень";
+    words.append(name,title,goal);
+    const place=document.createElement("span");place.className="place";
+    if(person.area>0 && rankPlace<=3){
+      const medal=new Image(28,32);medal.alt="";medal.src="place-"+["gold","silver","bronze"][rankPlace-1]+".webp";place.append(medal);
+    }
+    place.append(person.area>0?"№ "+rankPlace:"Без места");entry.append(badge,words,place);
+    row.append(entry);byId("ranks").append(row);
   }
   byId("ranking-note").textContent=count?"Рейтинг по подтверждённой площади: кто больше убрал, тот и выше. При равной площади место общее.":"Волонтёров пока не зарегистрировали.";
   refreshLayers();

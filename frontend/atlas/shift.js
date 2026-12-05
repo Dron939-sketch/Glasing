@@ -84,6 +84,7 @@ function startShift(){
     const samples={dry:[-8,0,0],snow:[-4,73,.12],heavy:[-7,75,.5]};
     const example=mode.value!=="auto";
     if(!example && (!latest || Math.abs(Date.now()-latest.time*1000)>7200000)){
+      byId("weather-icon").hidden=true;byId("shift-mode").textContent="";
       info.textContent="Текущая погода недоступна. Можно выбрать погодный сценарий.";load.textContent="Расчётная загрузка по погоде недоступна.";return;
     }
     const [temp,code,snow]=example?samples[mode.value]:[latest.temperature_2m,latest.weather_code,latest.snowfall];
@@ -91,6 +92,9 @@ function startShift(){
     let condition=({0:"ясно",1:"преимущественно ясно",2:"переменная облачность",3:"пасмурно",45:"туман",48:"изморозь"})[code]||"осадки";
     if(snowy)condition=[75,86].includes(code)?"сильный снег":"снег";
     else if(icy)condition="переохлаждённые осадки";else if(code>=95)condition="гроза";else if(code>=51&&code<=57)condition="морось";else if(code>=61&&code<=82)condition="дождь";
+    const symbol=icy?"ice":snowy?([75,86].includes(code)||snow>=.4?"heavy":"snow"):code<=3?"dry":null;
+    const glyph=byId("weather-icon");glyph.hidden=!symbol;
+    if(symbol)glyph.src="weather-"+symbol+".webp";
     const pct=snowy?([75,86].includes(code)||snow>=.4?95:75):icy?80:temp<=0&&code>=51?60:35;
     const modeBadge=byId("shift-mode");
     if(modeBadge){

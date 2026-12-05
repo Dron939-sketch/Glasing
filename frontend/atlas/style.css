@@ -53,3 +53,29 @@
 #layers{flex-wrap:nowrap;max-width:none;right:8px;overflow-x:auto}.leaflet-marker-icon.shift-icon{position:absolute}.crew-pictures{display:flex;align-items:flex-end;width:100%;height:100%}.shift-icon .crew-pictures img{flex:1 1 0;min-width:0;height:100%;object-fit:contain}
 .map-actions{display:flex;gap:8px;padding:8px}.map-actions button{flex:1;font-weight:700}.map-actions #vol-open{background:#e2f3e9;color:#165544}.picking .map-actions,.picking #registry-time{display:none}#registry-time{display:block;padding:6px 10px;color:#40565e}#pick-hint{margin:3px 10px;color:#095950}dialog#vol-dialog{border:0;border-radius:18px;max-width:min(420px,88vw);max-height:83vh;overflow:auto;color:#182f39;padding:22px}#vol-dialog::backdrop{background:#142a3899}#vol-dialog button{margin:6px 0}.map-actions [hidden],#vol-dialog [hidden]{display:none!important}#layers #more-layers{display:none}@media(max-width:720px){#layers button[data-layer]{display:none}#layers button[data-layer="fleet"],#layers button[data-layer="reports"],#layers #more-layers,#layers.expanded button[data-layer]{display:flex}#layers.expanded{flex-wrap:wrap;overflow:visible}#layers button{min-height:38px}.map-actions{position:sticky;top:0;z-index:480;background:white}#vol-dialog label{display:block;margin:12px 0}#vol-dialog input{max-width:100%}}
 #site-card,#subscription{max-width:min(420px,92vw);border:0;border-radius:16px;padding:22px;color:#182f39}#site-card::backdrop,#subscription::backdrop{background:#142a3899}#site-card p,#subscription p{margin:8px 0}#site-card button,#subscription button,#near-sites button{margin:6px 4px 0 0}#near-sites{background:#f3f8f5;border-radius:12px;padding:12px}
+/* Public navigation and panels */
+.resident{background:#f1f4f7;color:#192f43}
+.civic-header{display:block;padding:0;background:white;color:#192f43;border-bottom:1px solid #d6dfe8}
+.civic-region,.civic-title,.civic-menu{padding-inline:max(16px,calc((100% - 1176px)/2))}
+.civic-region{padding-block:6px;background:#315c86;color:white;font-size:13px;letter-spacing:.025em}
+.civic-title{padding-block:15px}.civic-title h1{font:700 clamp(26px,4vw,36px)/1.15 Georgia,serif;color:#213950}
+.civic-menu{display:flex;align-items:stretch;background:#fafbfc;border-top:1px solid #e6eaef;box-shadow:0 3px 8px #2139500c}
+.civic-menu button{min-height:43px;padding:8px 18px;background:transparent;border:0;border-radius:0;color:#233e55;font:600 16px/1.2 Georgia,serif}
+.civic-menu button:first-child{padding-left:0}.civic-menu button:hover,.civic-menu button:focus-visible{color:#195689;text-decoration:underline;text-underline-offset:5px}
+.resident .card,.resident .atlas{border:1px solid #dae2ea;border-radius:12px}
+.resident .card h2,.resident dialog h2{font:700 23px/1.2 Georgia,serif;color:#233d55}
+.resident .card summary,.resident dialog label{color:#26425c}.resident .card summary{cursor:pointer;padding-block:7px}
+.resident .card input:not([type=checkbox]),.resident .card textarea,.resident dialog input:not([type=checkbox]){width:100%;max-width:100%}
+.resident textarea{font:inherit;border:1px solid #bccbd7;border-radius:8px;padding:9px;min-height:65px}
+.resident :is(button,summary,a,input,select,textarea):focus-visible{outline:3px solid #487da6;outline-offset:2px}
+.forecast{margin:14px 0 10px;border:1px solid #dae5ed;border-radius:10px;background:#f3f7fa;padding:12px}
+.forecast-line{display:flex;align-items:center;gap:12px}.forecast-line img{flex:none;object-fit:contain}.forecast-line h3{font:700 18px/1.2 Georgia,serif;margin:0}
+.forecast details{border-top:1px solid #d9e3ec;margin-top:8px}.forecast summary,.rank-guide summary{font-size:14px}
+#leaders{border-top:1px solid #dae2ea;padding-top:16px}
+#ranks button{display:flex;gap:9px;align-items:center;padding:9px;background:#fafcfd;border:1px solid #dce5ec}
+#ranks button:hover{background:#eef5fa}#ranks img,#rank-steps img{object-fit:contain;flex:none}
+.rank-words{display:grid;gap:2px;flex:1;min-width:0;overflow-wrap:anywhere}.rank-words span{font-size:14px}.rank-words small{color:#486079}
+.place{display:grid;justify-items:center;color:#354c60;font-weight:700;font-size:12px}
+#rank-steps{list-style:none;padding:0}#rank-steps li{display:flex;align-items:center;gap:12px;padding:4px 0;border-top:1px solid #e6ebee;font-size:14px}
+.picking .civic-header{display:none}
+@media(max-width:720px){.civic-title{padding-block:9px}.civic-menu{padding-inline:8px}.civic-menu button,.civic-menu button:first-child{padding:6px 8px;font-size:14px;flex:auto}.resident .atlas,.resident .card{border:0;border-radius:0}.resident .card{padding:16px}}

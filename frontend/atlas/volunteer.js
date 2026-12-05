@@ -3,26 +3,40 @@
    Смысл не в награде, а в видимом следующем шаге: человек знает, сколько
    ему осталось до следующего звания, и видит, к чему идти. */
 const VOLUNTEER_RANKS=[
-  {min:0,    title:"Первый выход",       hint:"вышел и сделал — уже не ноль"},
-  {min:50,   title:"Дворовый помощник",  hint:"подход, дорожка, площадка"},
-  {min:200,  title:"Снежный патруль",    hint:"двор под контролем"},
-  {min:500,  title:"Хозяин двора",       hint:"двор помнит ваши руки"},
-  {min:1000, title:"Бригадир двора",     hint:"за вами соседи"},
-  {min:2500, title:"Хранитель улицы",    hint:"улица держится на вас"},
-  {min:5000, title:"Легенда округа",     hint:"таких единицы"}
+  {min:0, icon:"rank-first.webp",    title:"Первый выход",       hint:"вышел и сделал — уже не ноль"},
+  {min:50, icon:"rank-helper.webp",   title:"Дворовый помощник",  hint:"подход, дорожка, площадка"},
+  {min:200, icon:"rank-patrol.webp",  title:"Снежный патруль",    hint:"двор под контролем"},
+  {min:500, icon:"rank-yard.webp",  title:"Хозяин двора",       hint:"двор помнит ваши руки"},
+  {min:1000, icon:"rank-foreman.webp", title:"Бригадир двора",     hint:"за вами соседи"},
+  {min:2500, icon:"rank-street.webp", title:"Хранитель улицы",    hint:"улица держится на вас"},
+  {min:5000, icon:"rank-legend.webp", title:"Легенда округа",     hint:"таких единицы"}
 ];
 function volunteerRank(area){
   const value=Number(area)||0;
   let index=0;
   for(let i=0;i<VOLUNTEER_RANKS.length;i++)if(value>=VOLUNTEER_RANKS[i].min)index=i;
   const current=VOLUNTEER_RANKS[index],next=VOLUNTEER_RANKS[index+1]||null;
-  return {title:current.title,hint:current.hint,area:value,
+  return {icon:current.icon,min:current.min,title:current.title,hint:current.hint,area:value,
     next:next?next.title:"",nextMin:next?next.min:0,left:next?Math.max(0,next.min-value):0};
 }
 function volunteerRankText(area){
   const rank=volunteerRank(area);
   return rank.left?rank.title+" · до «"+rank.next+"» "+rank.left+" м²":rank.title+" · высшее звание";
 }
+
+for(const step of VOLUNTEER_RANKS){
+  const li=document.createElement("li"),img=new Image(40,40);
+  img.src=step.icon;img.alt="";img.loading="lazy";li.append(img,step.title+" · от "+step.min.toLocaleString("ru")+" м²");
+  byId("rank-steps").append(li);
+}
+byId("nav-map").onclick=()=>byId("query").focus();
+byId("nav-sites").onclick=()=>{
+  const list=byId("site-list");list.open=true;list.querySelector("summary").focus();list.scrollIntoView({block:"start"});
+};
+byId("nav-ranking").onclick=()=>{
+  selectLayer("volunteers",true);
+  const heading=byId("leaders").querySelector("h2");heading.tabIndex=-1;heading.focus();heading.scrollIntoView({block:"start"});
+};
 
 const volunteerDialog=byId("vol-dialog");
 let volunteerPicking=false, volunteerPoint=null;

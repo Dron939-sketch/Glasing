@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Карта округа · Уборка рядом</title>
-<link rel="stylesheet" href="all.css?v=sites1">
-<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=sites1"></script></head>
-<body><header><div><h1>Уборка рядом</h1><p>Городской округ Коломна</p></div><a href="../demo/index.html">Остановка «У школы» ↗</a></header>
+<link rel="stylesheet" href="all.css?v=winter-nav2">
+<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=winter-nav2"></script></head>
+<body class="resident"><header class="civic-header"><div class="civic-region">Городской округ Коломна</div>
+<div class="civic-title"><h1>Уборка рядом</h1></div>
+<nav class="civic-menu" aria-label="Разделы сервиса"><button type="button" id="nav-map">Карта</button><button type="button" id="nav-sites">Участки уборки</button><button type="button" id="nav-ranking">Рейтинг волонтёров</button></nav></header>
 <main><section class="atlas"><form id="search"><input list="names" id="query" aria-label="Населённый пункт" placeholder="Найти населённый пункт" required><datalist id="names"></datalist><button>Найти</button></form>
 <div class="map-actions"><button id="new" class="primary">Сообщить о проблеме</button><button id="vol-open">Я волонтёр</button></div><p id="pick-hint" hidden role="status"></p><div class="map-frame"><nav id="layers" aria-label="Слои карты">
 <button type="button" data-layer="fleet" aria-pressed="true"><i class="dot-fleet"></i>Техника</button>
@@ -15,13 +17,13 @@
 <small id="registry-time" role="status"></small><div class="scope"><select id="background" aria-label="Фон карты"><option value="winter">Зимняя карта</option><option value="satellite">Спутник</option></select><button id="whole">Весь округ</button><button id="city">Коломна</button><button id="ozery">Озёры</button></div></section>
 <section class="card"><section id="shift-panel"><h2>Смена на карте</h2>
 <p>Расчётная смена 24/7 · 10 машин, включая самосвал и пескоразбрасыватель, и 5 «Газелей» с бригадами ручной уборки</p>
-<label>Погода в Коломне<select id="weather-mode"><option value="auto">Текущие условия</option><option value="dry">Сценарий · без осадков</option><option value="snow">Сценарий · снег</option><option value="heavy">Сценарий · сильный снег</option></select></label>
-<p id="shift-mode" class="shift-mode" role="status"></p><p id="weather-info" role="status">Запрашиваем погоду…</p><p id="workload"></p>
+<div class="forecast"><div class="forecast-line"><img id="weather-icon" alt="" hidden width="60" height="60"><div><h3>Погода в Коломне</h3><p id="weather-info" role="status">Запрашиваем погоду…</p></div></div><details><summary>Погодный сценарий</summary><label><select aria-label="Погодный сценарий" id="weather-mode"><option value="auto">Текущие условия</option><option value="dry">Сценарий · без осадков</option><option value="snow">Сценарий · снег</option><option value="heavy">Сценарий · сильный снег</option></select></label></details></div>
+<p id="shift-mode" class="shift-mode" role="status"></p><p id="workload"></p>
 <label>Маршрут смены<select id="shift-unit"><option value="">Все машины и бригады</option></select></label><p id="shift-trip"></p><img id="crew-scene" hidden data-src="crew-stop.webp" alt="Бригада расчищает подход к остановке, рядом припаркована Газель"></section><h2>Помощь рядом</h2><p id="notice" role="status">Отметьте место на карте. Ответ диспетчера придёт на вашу почту.</p>
 
 <details id="site-list"><summary>Участки уборки и подписка</summary><p>Выберите участок, чтобы узнать срок или подтвердить ту же проблему.</p><ul id="site-links"></ul></details><div id="near-sites" hidden></div><form id="report" hidden><label>Что случилось?<select id="kind"><option>Завален пешеходный подход</option><option>Снег на остановке</option><option>Не расчищена дорога</option></select></label>
 <label>Адрес или ориентир<input id="report-address" maxlength="150" placeholder="Например, остановка у школы"></label><label>Ваш email для ответа и фотоотчёта<input id="email" type="email" required maxlength="254" autocomplete="email"></label><label>Опишите проблему<textarea id="message" required minlength="3" maxlength="2000"></textarea></label><button type="button" id="move-point">Изменить точку</button><p id="point">Выберите точку внутри округа.</p><button class="primary" id="save" disabled>Отправить диспетчеру</button> <button type="button" id="cancel">Отмена</button></form>
-<div id="ticket-result" aria-live="polite"></div><section id="leaders" hidden><h2>Волонтёры округа</h2><p id="ranking-note">Загрузка рейтинга…</p><ul id="ranks"></ul></section><div id="items"></div></section></main>
+<div id="ticket-result" aria-live="polite"></div><section id="leaders" hidden><h2>Волонтёры округа</h2><p id="ranking-note">Загрузка рейтинга…</p><ul id="ranks"></ul><details class="rank-guide"><summary>Все семь ступеней</summary><ol id="rank-steps"></ol></details></section><div id="items"></div></section></main>
 <dialog id="vol-dialog" aria-labelledby="vol-title"><h2 id="vol-title">Я волонтёр</h2>
 <p>Выберите место уборки, укажите псевдоним и начните работу. После уборки приложите два фото: себя на участке и общий вид очищенной территории. Диспетчер проверит отчёт, затем площадь появится в рейтинге.</p>
 <form id="vol-start"><button type="button" id="vol-pick">Выбрать на карте</button><p id="vol-point">Участок ещё не выбран</p>
