@@ -28,6 +28,10 @@ function startShift(){
     });
     return {clock:startTime,phase:startTime+index*139,role,route,coords,distance,name,path,marker,platforms,speed:route.walk?5:3.3};
   });
+  const crews=jobs.filter(job=>job.route.walk).length,people=crews*3;
+  byId("metric-crews").textContent=crews;
+  byId("metric-machines").textContent=jobs.length-crews;
+  byId("metric-people").textContent=people;
   const area=L.latLngBounds(jobs.flatMap(job=>job.coords));
   function tick(){
     const now=Date.now()/1000;
@@ -60,14 +64,12 @@ function startShift(){
       }
     }
     const cleaning=jobs.filter(job=>job.cleaning).length;
-    const crews=jobs.filter(job=>job.route.walk).length,people=crews*3;
-    const machines=jobs.length-crews;
     const onSite=cleaning*3,travelling=(crews-cleaning)*3;
     const work=onSite===3?"3 человека расчищают":onSite+" рабочих расчищают";
     const travel=travelling===3?"трое едут":travelling+" рабочих едут";
     const activity=onSite&&travelling?work+" остановки, ещё "+travel+" на следующий участок.":
       onSite?"Все бригады сейчас расчищают остановки.":"Все бригады сейчас в пути к остановкам.";
-    byId("shift-count").textContent="В расчётной смене по округу — "+machines+" машин и "+people+" рабочих в "+crews+" бригадах. "+activity;
+    if(byId("shift-count").textContent!==activity)byId("shift-count").textContent=activity;
 
   }
   function selectTrip(){
@@ -124,7 +126,7 @@ function startShift(){
   };
   selector.onchange=selectTrip;selector.value="";selectTrip();setInterval(tick,2000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});
-  const info=byId("weather-info"),load=byId("workload");
+  const info=byId("weather-info"),load=byId("load-value");
   let latest=null;
   function setWeatherSpeed(nextFactor){
     if(nextFactor!==weatherFactor){
@@ -142,8 +144,8 @@ function startShift(){
   function weather(){
     if(!latest || Math.abs(Date.now()-latest.time*1000)>7200000){
       setWeatherSpeed(1);
-      byId("weather-icon").hidden=true;byId("shift-mode").textContent="";
-      info.textContent="Свежие данные о погоде пока недоступны.";load.textContent="Расчётная загрузка по погоде недоступна.";return;
+      byId("weather-icon").hidden=true;byId("shift-mode").textContent="Статус — уточняется";byId("shift-mode").className="shift-mode";
+      info.textContent="Свежие данные о погоде пока недоступны.";byId("weather-temp").textContent="";byId("load-track").hidden=true;load.textContent="Нет данных";return;
     }
     const [temp,code,snow]=[latest.temperature_2m,latest.weather_code,latest.snowfall];
     const snowy=snow>0||[71,73,75,77,85,86].includes(code), icy=[56,57,66,67].includes(code);
@@ -164,8 +166,11 @@ function startShift(){
     setWeatherSpeed(snowy?0.75:1);
     // Не перегружаем: показываем температуру, состояние и наличие снега.
     // Источник и время замера человеку не нужны — они только мешают.
-    info.textContent=temp+" °C · "+condition+" · "+(snowy?"идёт снег":"снега нет");
-    load.textContent="Расчётная загрузка смены: "+pct+"% · "+(pct>=90?"пиковая":pct>=70?"повышенная":pct>=50?"средняя":"обычная");
+    byId("weather-temp").textContent=new Intl.NumberFormat("ru-RU",{maximumFractionDigits:1}).format(temp)+" °C";
+    info.textContent=condition+" · "+(snowy?"идёт снег":"снега нет");
+    byId("load-track").hidden=false;byId("load-track").style.setProperty("--load",pct+"%");
+    byId("load-track").classList.toggle("high",pct>=70);
+    load.textContent=pct+"% · "+(pct>=90?"пиковая":pct>=70?"повышенная":pct>=50?"средняя":"обычная");
   }
   let fetchingWeather=false,lastRequest=0;
   async function updateWeather(){
