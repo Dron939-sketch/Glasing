@@ -1,4 +1,29 @@
 "use strict";
+/* Звания волонтёров по подтверждённой площади.
+   Смысл не в награде, а в видимом следующем шаге: человек знает, сколько
+   ему осталось до следующего звания, и видит, к чему идти. */
+const VOLUNTEER_RANKS=[
+  {min:0,    title:"Первый выход",       hint:"вышел и сделал — уже не ноль"},
+  {min:50,   title:"Дворовый помощник",  hint:"подход, дорожка, площадка"},
+  {min:200,  title:"Снежный патруль",    hint:"двор под контролем"},
+  {min:500,  title:"Хозяин двора",       hint:"двор помнит ваши руки"},
+  {min:1000, title:"Бригадир двора",     hint:"за вами соседи"},
+  {min:2500, title:"Хранитель улицы",    hint:"улица держится на вас"},
+  {min:5000, title:"Легенда округа",     hint:"таких единицы"}
+];
+function volunteerRank(area){
+  const value=Number(area)||0;
+  let index=0;
+  for(let i=0;i<VOLUNTEER_RANKS.length;i++)if(value>=VOLUNTEER_RANKS[i].min)index=i;
+  const current=VOLUNTEER_RANKS[index],next=VOLUNTEER_RANKS[index+1]||null;
+  return {title:current.title,hint:current.hint,area:value,
+    next:next?next.title:"",nextMin:next?next.min:0,left:next?Math.max(0,next.min-value):0};
+}
+function volunteerRankText(area){
+  const rank=volunteerRank(area);
+  return rank.left?rank.title+" · до «"+rank.next+"» "+rank.left+" м²":rank.title+" · высшее звание";
+}
+
 const volunteerDialog=byId("vol-dialog");
 let volunteerPicking=false, volunteerPoint=null;
 function rememberedVisit(){try{return localStorage.getItem("snow.visit");}catch{return null;}}

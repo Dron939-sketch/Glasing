@@ -68,8 +68,9 @@ function renderRoster(items,source){
     const states={queued:"Ожидает вывоза",loading:"Идёт погрузка",complete:"Вывоз завершён · подтверждено диспетчером",open:"Сбор открыт"};
     card.textContent=[item.name,source,states[item.state],item.note].filter(Boolean).join(" · ");
     if(kind==="volunteer"){
-      count++;if(item.area!==previous){place=count;previous=item.area;}
-      const detail=item.area?"№ "+place+" · "+item.area+" м² · работ: "+item.jobs:"0 м² · пока без места";
+      count++;
+      const rank=typeof volunteerRankText==="function"?volunteerRankText(item.area):"";
+      const detail=(item.area?item.area+" м² · работ: "+item.jobs:"0 м² · пока без места")+(rank?" · "+rank:"");
       card.textContent+=" · "+detail;
       if(item.has_portrait){
         const show=button("Показать фото",()=>{
@@ -80,9 +81,7 @@ function renderRoster(items,source){
         });
         card.append(document.createElement("br"),show);
       }
-      const row=document.createElement("li");
-      row.append(button(item.name+" · "+detail,()=>{map.setView([item.lat,item.lon],16);marker.openPopup();}));
-      byId("ranks").append(row);
+      volunteers.push({name:item.name,area:Number(item.area)||0,jobs:item.jobs||0,id:item.id,lat:item.lat,lon:item.lon});
     }else if(item.brigade){card.textContent+=" · "+(roster.find(r=>r.id===item.brigade)?.name||"");}
     if(kind==="skip"){
       // Пропуск — не «забыли», а объяснимое решение. Причина важнее факта.
@@ -100,7 +99,18 @@ function renderRoster(items,source){
     else if(kind==="camera")marker.addTo(camerasGroup);
     else marker.addTo(publicFleet);
   }
-  byId("ranking-note").textContent=count?"Место по подтверждённой площади. При равной площади место общее.":"Волонтёров пока не зарегистрировали.";
+  // Рейтинг: кто больше убрал, тот и выше. При равной площади место делится.
+  volunteers.sort((a,b)=>b.area-a.area||b.jobs-a.jobs);
+  let rankPlace=0,prevArea=null;
+  for(const [index,person] of volunteers.entries()){
+    if(person.area!==prevArea){rankPlace=index+1;prevArea=person.area;}
+    const rank=typeof volunteerRankText==="function"?volunteerRankText(person.area):"";
+    row.className=rankPlace===1?"rank-first":"";
+    const label=(rankPlace===1?"🥇 ":"")+rankPlace+". "+person.name+" · "+(person.area+" м²")+(rank?" · "+rank:"");
+    row.append(button(label,()=>{map.setView([person.lat,person.lon],16);
+      map.eachLayer(layer=>{if(layer.options?.registryId===person.id)layer.openPopup();});}));
+  }
+  byId("ranking-note").textContent=count?"Рейтинг по подтверждённой площади: кто больше убрал, тот и выше. При равной площади место общее.":"Волонтёров пока не зарегистрировали.";
   refreshLayers();
   if(openedId)map.eachLayer(layer=>{if(layer.options?.registryId===openedId)layer.openPopup();});
 }
