@@ -25,6 +25,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Сжатие ответов: geography.js весит 3,8 МБ, на мобильном это минута загрузки.
+# gzip уменьшает геоданные в 5–7 раз.
+from fastapi.middleware.gzip import GZipMiddleware
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 # ---------- модели ----------
