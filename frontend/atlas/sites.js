@@ -16,13 +16,43 @@ function cleanupHeadline(site){
   return (due<now?"Плановый срок истёк · ":"Уборка запланирована ")+day+" до "+clock+" МСК";
 }
 function fillSiteCard(site){
+  byId("site-again").hidden=site.status!=="closed";
+  byId("site-follow").querySelector("[value=confirm]").hidden=site.status==="closed";
   byId("site-title").textContent=site.street+" · участок №"+site.id;
   byId("site-status").textContent=cleanupHeadline(site);
   byId("site-plan").textContent=[siteStatus[site.status],site.team||"Исполнитель пока не назначен"].join(" · ");
   byId("site-comment").textContent=site.reason||"";
   byId("site-count").textContent="Проблему подтвердили: "+site.confirmations;
 }
+let historyRequest=0;
+async function loadSiteHistory(){
+  const request=++historyRequest, list=byId("site-events");
+  list.replaceChildren();
+  try{
+    const response=await fetch("/api/public/sites/"+selectedSite+"/history",{cache:"no-store"});
+    if(!response.ok)throw Error();
+    const {events}=await response.json();
+    if(request!==historyRequest)return;
+    for(const event of events){
+      const row=document.createElement("li");
+      const time=event.changed?new Date(event.changed.replace(" ","T")+"Z").toLocaleString("ru",{timeZone:"Europe/Moscow",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" МСК":"Дата не указана";
+      row.textContent=[time,event.status==="new"?"Зарегистрировано обращение":"Диспетчер · "+siteStatus[event.status],
+        event.team,event.due?"Срок "+event.due.replace("T"," ")+" МСК":"",event.reason,event.has_photo?"Приложен фотоотчёт":""].filter(Boolean).join(" · ");
+      list.append(row);
+    }
+  }catch{if(request===historyRequest)list.textContent="Не удалось загрузить историю. Откройте её ещё раз.";}
+}
+byId("site-log").ontoggle=()=>{if(byId("site-log").open)loadSiteHistory();};
+byId("site-again").onclick=()=>{
+  const site=sites.find(s=>s.id===selectedSite);
+  if(!site)return;
+  byId("site-card").close();openSite(site);byId("place-report").click();
+  if(Array.from(byId("kind").options).some(o=>o.value===site.street))byId("kind").value=site.street;
+  byId("message").value="Проблема на участке №"+site.id+" осталась. ";
+  byId("message").focus();
+};
 function openSubscription(site){
+  historyRequest++;byId("site-log").open=false;
   selectedSite=site.id;fillSiteCard(site);byId("site-feedback").textContent="";
   byId("site-follow").reset();byId("site-card").showModal();
 }
@@ -62,6 +92,27 @@ function ageText(stamp){
   if(hours<24)return "обновлено "+hours+" ч назад";
   return "обновлено "+Math.round(hours/24)+" дн назад";
 }
+function renderSitesBoard(){
+  const area=byId("sites-area").value,status=byId("sites-filter").value;
+  const place=geo.places.find(p=>p[0]===area);
+  const local=sites.filter(site=>!place||L.latLng(place[2],place[3]).distanceTo([site.lat,site.lon])<=3000);
+  const rows=local.filter(site=>!status||site.status===status);
+  const state=byId("sites-state");
+  const stamp=siteCheckTime?new Date(siteCheckTime).toLocaleTimeString("ru",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"}):"";
+  const summary=rows.length?"Найдено участков: "+rows.length:status?"Обращений с таким статусом пока нет.":"Зарегистрированных обращений пока нет.";
+  state.textContent=[siteOffline?"Связь с реестром недоступна.":!stamp?"Проверяем реестр…":"",
+    stamp?summary:"",place?"Радиус поиска — 3 км.":"",stamp?"Последняя проверка в "+stamp+" МСК":""].filter(Boolean).join(" ");
+  const list=byId("site-links");list.replaceChildren();
+  for(const site of rows){
+    const row=document.createElement("li"),title=document.createElement("strong"),detail=document.createElement("p");
+    title.textContent=site.street+" · №"+site.id;
+    detail.textContent=[siteStatus[site.status],cleanupHeadline(site),site.team].filter(Boolean).join(" · ");
+    row.append(title,detail,button("История участка",()=>openSubscription(site)),button("На карте",()=>{selectLayer("reports",true);openSite(site);}));
+    list.append(row);
+  }
+}
+byId("sites-filter").onchange=renderSitesBoard;
+byId("sites-report").onclick=()=>{navigateSection("map");byId("new").click();};
 async function loadPublicSites(){
   if(document.hidden||sitesLoading)return;
   sitesLoading=true;
@@ -72,22 +123,15 @@ async function loadPublicSites(){
     siteCheckTime=Date.now();siteOffline=false;
     if(snapshot===lastSites){renderPlaceWork();return;}
     lastSites=snapshot;sites=items;sitePins.clearLayers();
-    const list=byId("site-links");list.replaceChildren();
-    if(!sites.length)list.textContent="Зарегистрированных участков пока нет.";
     for(const site of sites){
-      const row=document.createElement("li");
-      row.append(button(site.street+" · №"+site.id+" · "+siteStatus[site.status],()=>{
-        selectLayer("reports",true);map.setView([site.lat,site.lon],16);openSite(site);
-      }));
-      list.append(row);
       L.circleMarker([site.lat,site.lon],{bubblingMouseEvents:false,radius:9,color:site.status==="closed"?"#176e52":"#98510a",fillOpacity:.78})
         .bindTooltip("Участок №"+site.id).on("click",()=>openSite(site)).addTo(sitePins);
     }
     const selected=sites.find(site=>site.id===selectedSite);
-    if(selected && byId("site-card").open)fillSiteCard(selected);
+    if(selected && byId("site-card").open){fillSiteCard(selected);if(byId("site-log").open)loadSiteHistory();}
     renderPlaceWork();nearbySites();
   }catch{siteOffline=true;renderPlaceWork();}
-  finally{sitesLoading=false;}
+  finally{sitesLoading=false;renderSitesBoard();document.dispatchEvent(new Event("sites-refreshed"));}
 }
 map.on("click",nearbySites);byId("kind").addEventListener("change",nearbySites);
 byId("site-close").onclick=()=>byId("site-card").close();

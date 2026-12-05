@@ -169,6 +169,12 @@ def answer(number: int, response: Answer, background: BackgroundTasks):
         previous=db.execute("SELECT due FROM site_plans WHERE ticket=?", (number,)).fetchone()
         if previous and previous["due"] and previous["due"]!=response.due and not response.reason.strip():
             raise HTTPException(422,"Укажите причину изменения срока")
+        if response.version:
+            db.execute("""INSERT OR IGNORE INTO site_history(ticket,version,changed,status,team,due,reason,has_photo)
+                SELECT t.id,t.version,u.changed,t.status,COALESCE(p.team,''),COALESCE(p.due,''),
+                       COALESCE(p.reason,''),t.photo IS NOT NULL
+                FROM tickets t JOIN site_updates u ON u.ticket=t.id LEFT JOIN site_plans p ON p.ticket=t.id
+                WHERE t.id=? AND t.version=?""",(number,response.version))
         changed = db.execute("""UPDATE tickets SET status=?,reply=?,photo=?,version=version+1,mail='pending',
             closed_at=CASE WHEN ?='closed' THEN COALESCE(closed_at,CURRENT_TIMESTAMP) ELSE closed_at END
             WHERE id=? AND version=? AND (mail!='sending' OR attempt<?)""",
@@ -177,6 +183,9 @@ def answer(number: int, response: Answer, background: BackgroundTasks):
             raise HTTPException(409,"Заявка обновилась. Проверьте очередь")
         db.execute("INSERT OR REPLACE INTO site_updates VALUES(?,CURRENT_TIMESTAMP)", (number,))
         db.execute("INSERT OR REPLACE INTO site_plans VALUES(?,?,?,?)",(number,response.team.strip(),response.due,response.reason.strip()))
+        db.execute("""INSERT INTO site_history(ticket,version,status,team,due,reason,has_photo)
+            VALUES(?,?,?,?,?,?,?)""",(number,response.version+1,response.status,response.team.strip(),
+                                      response.due,response.reason.strip(),int(bool(photo))))
         public_status="В работе" if response.status=="working" else "Уборка закрыта"
         body=f"Участок №{number} · {public_status}\n"+plan_text(response.model_dump())
         db.execute("""INSERT INTO site_mail(token,version,body) SELECT token,?,? FROM site_followers

@@ -41,9 +41,27 @@ def sites():
             1+(SELECT COUNT(*) FROM site_followers f WHERE f.ticket=t.id AND f.active=1 AND f.confirms=1
                 AND f.email!=t.email COLLATE NOCASE) confirmations
             FROM tickets t LEFT JOIN site_plans p ON p.ticket=t.id LEFT JOIN site_updates u ON u.ticket=t.id
-            WHERE t.lat IS NOT NULL AND t.lon IS NOT NULL AND (t.status!='closed' OR t.created>=datetime('now','-30 days'))
+            WHERE t.lat IS NOT NULL AND t.lon IS NOT NULL AND (t.status!='closed' OR COALESCE(t.closed_at,t.created)>=datetime('now','-30 days'))
             ORDER BY t.id DESC""")
         return {"items":[{**dict(r),"street":r["street"] if r["street"] in CATEGORIES else "Уборка снега"} for r in rows]}
+
+
+@router.get("/api/public/sites/{number}/history")
+def history(number: int):
+    with database() as db:
+        ticket=db.execute("""SELECT t.created,t.status,t.version,u.changed,p.team,p.due,p.reason,
+            t.photo IS NOT NULL AS has_photo FROM tickets t LEFT JOIN site_plans p ON p.ticket=t.id
+            LEFT JOIN site_updates u ON u.ticket=t.id WHERE t.id=? AND t.lat IS NOT NULL AND t.lon IS NOT NULL
+            AND (t.status!='closed' OR COALESCE(t.closed_at,t.created)>=datetime('now','-30 days'))""",(number,)).fetchone()
+        if not ticket:
+            raise HTTPException(404,"Участок не найден")
+        events=[dict(changed=ticket["created"],status="new")]
+        rows=db.execute("""SELECT changed,status,team,due,reason,has_photo FROM site_history
+                           WHERE ticket=? ORDER BY version""",(number,))
+        events.extend(dict(r) for r in rows)
+        if len(events)==1 and ticket["version"]:
+            events.append({k:ticket[k] for k in ("changed","status","team","due","reason","has_photo")})
+        return {"events":events}
 
 
 @router.post("/api/public/sites/{number}/follow")

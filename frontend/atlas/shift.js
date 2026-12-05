@@ -15,12 +15,12 @@ function startShift(){
     for(let i=1;i<coords.length;i++)distance.push(distance[i-1]+coords[i-1].distanceTo(coords[i]));
     const role=special[index];
     const name=role?role.name+" №"+route.number:(route.walk?"Бригада ":"КамАЗ ")+String(route.number).padStart(2,"0");
-    selector.add(new Option(name+(route.locality?" · "+route.locality:"")+(route.walk?" · 3 человека":""),String(index)));
+
     const color=route.walk?"#934caa":"#007c74";
     const path=L.polyline(coords,{color,weight:3,opacity:.52,dashArray:route.walk?"4 5":null}).addTo(fleetPreview);
     const html=route.walk?crewPictures(false):'<img src="'+(role?.kind||"kamaz")+'-winter.webp" alt="">';
     const marker=L.marker(coords[0],{title:name,icon:L.divIcon({className:"shift-icon",html:html+"<b>"+(role?.prefix||(route.walk?"Б":"К"))+route.number+"</b>",iconSize:[54,42],iconAnchor:[27,26]})}).addTo(fleetPreview);
-    function choose(){selector.value=String(index);selectTrip();}
+    function choose(){if(!visibleJobs.includes(jobs[index]))setTerritory(route.locality||"Коломна");selector.value=String(index);selectTrip();}
     path.on("click",choose);marker.on("click",choose);
     const platforms=L.layerGroup();
     if(route.walk)route.platforms.forEach((p,k)=>{
@@ -29,11 +29,66 @@ function startShift(){
     });
     return {clock:startTime,phase:startTime+index*139,role,route,coords,projected,distance,name,path,marker,platforms,speed:route.walk?5:3.3};
   });
-  const crews=jobs.filter(job=>job.route.walk).length,people=crews*3;
-  byId("metric-crews").textContent=crews;
-  byId("metric-machines").textContent=jobs.length-crews;
-  byId("metric-people").textContent=people;
-  const area=L.latLngBounds(jobs.flatMap(job=>job.coords));
+  let territory="", visibleJobs=jobs;
+  const areaSelector=byId("sites-area");
+  for(const name of [...new Set(geo.places.map(place=>place[0]))].sort((a,b)=>a.localeCompare(b,"ru"))){
+    areaSelector.add(new Option(name,name));
+  }
+  areaSelector.onchange=()=>{setTerritory(areaSelector.value);if(territory)locate(territory);else whole();};
+  function showLocalSites(){
+    const place=geo.places.find(p=>p[0]===territory),group=byId("scope-sites");
+    group.hidden=!place;
+    if(!place)return;
+    const center=L.latLng(place[2],place[3]);
+    const nearby=sites.filter(site=>center.distanceTo([site.lat,site.lon])<=3000);
+    byId("scope-sites-title").textContent=siteOffline?"Реестр участков временно недоступен":
+      siteCheckTime?"В радиусе 3 км от центра · участков "+nearby.length:"Проверяем реестр участков…";
+    byId("scope-site-links").replaceChildren(...nearby.map(site=>{
+      const li=document.createElement("li");
+      li.append(button("№"+site.id+" · "+site.street+" · "+siteStatus[site.status],()=>openSite(site)));
+      return li;
+    }));
+  }
+  document.addEventListener("sites-refreshed",showLocalSites);
+  function setTerritory(name, frame=false){
+    territory=name;
+    visibleJobs=jobs.filter(job=>!name||(job.route.locality||"Коломна")===name);
+    selector.replaceChildren(new Option(name?"Все маршруты территории":"Все машины и бригады",""));
+    for(const job of visibleJobs){
+      const label=[job.name,job.route.locality,job.route.walk?"3 человека":""].filter(Boolean).join(" · ");
+      selector.add(new Option(label,String(jobs.indexOf(job))));
+    }
+    const crews=visibleJobs.filter(job=>job.route.walk).length;
+    byId("metric-crews").textContent=crews;
+    byId("metric-machines").textContent=visibleJobs.length-crews;
+    byId("metric-people").textContent=crews*3;
+    byId("shift-heading").textContent=name?name+" сегодня":"Смена на карте";
+    selector.disabled=!visibleJobs.length;
+    byId("scope-routes").hidden=!name||!visibleJobs.length;
+    for(const [id,value] of [["whole",""],["city","Коломна"],["ozery","Озёры"]]){
+      byId(id).setAttribute("aria-pressed",String(name===value));
+    }
+    try{localStorage.setItem("kolomna.shift.territory",name);}catch{}
+    areaSelector.value=name;
+    const routeList=byId("sites-route-links");routeList.replaceChildren();
+    byId("sites-routes").querySelector("summary").textContent="Расчётные маршруты смены · "+visibleJobs.length;
+    if(!visibleJobs.length)routeList.textContent="Для этой территории маршруты пока не назначены.";
+    for(const job of visibleJobs){
+      const row=document.createElement("li");
+      row.append(button(job.name+" · "+job.route.start+" — "+job.route.end,()=>{
+        navigateSection("map");selector.value=String(jobs.indexOf(job));selectTrip();byId("map").scrollIntoView({block:"center"});
+      }));
+      routeList.append(row);
+    }
+    renderSitesBoard();
+    byId("scope-sites").open=false;showLocalSites();
+    selectTrip(frame);
+  }
+  window.selectShiftTerritory=setTerritory;
+  byId("scope-routes").onclick=()=>{selector.value="";selectTrip();byId("map").scrollIntoView({block:"center"});};
+  for(const [id,name] of [["whole",""],["city","Коломна"],["ozery","Озёры"]]){
+    byId(id).addEventListener("click",()=>setTerritory(name));
+  }
   function tick(){
     const now=Date.now()/1000;
     for(const [i,job] of jobs.entries()){
@@ -60,20 +115,21 @@ function startShift(){
         panel.textContent="Расчётный маршрут · "+job.name+(route.walk?(cleaning?" · ручная расчистка, 3 человека":" · переезд на Газели, 3 человека"):job.role?" · "+(job.role.kind==="tipper"?(forward?"везёт снег на расчётную площадку приёма":"возвращается к месту погрузки"):job.role.task):" · снегоочиститель")+
           (cleaning?"":" · "+job.progress+"% пути")+
           "\nОткуда: "+(forward?route.start:route.end)+"\nКуда: "+(forward?route.end:route.start)+
-          "\nСейчас: "+job.marker.getLatLng().lat.toFixed(5)+", "+job.marker.getLatLng().lng.toFixed(5)+
+          "\nРасчётное положение на "+new Date(now*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"})+" МСК: "+job.marker.getLatLng().lat.toFixed(5)+", "+job.marker.getLatLng().lng.toFixed(5)+
           (cleaning?"\nОстановка «"+(forward?route.end:route.start)+"» · до выезда "+Math.ceil((half-elapsed)/60)+" мин":"\nДо конца маршрута: "+Math.round(remaining)+" м · около "+Math.ceil(remaining/speed/60)+" мин");
       }
     }
-    const cleaning=jobs.filter(job=>job.cleaning).length;
+    const crews=visibleJobs.filter(job=>job.route.walk).length;
+    const cleaning=visibleJobs.filter(job=>job.cleaning).length;
     const onSite=cleaning*3,travelling=(crews-cleaning)*3;
     const work=onSite===3?"3 человека расчищают":onSite+" рабочих расчищают";
     const travel=travelling===3?"трое едут":travelling+" рабочих едут";
-    const activity=onSite&&travelling?work+" остановки, ещё "+travel+" на следующий участок.":
+    const activity=!visibleJobs.length?"Для этой территории расчётные маршруты пока не назначены.":!crews?"На территории запланирована механизированная уборка.":onSite&&travelling?work+" остановки, ещё "+travel+" на следующий участок.":
       onSite?"Все бригады сейчас расчищают остановки.":"Все бригады сейчас в пути к остановкам.";
     if(byId("shift-count").textContent!==activity)byId("shift-count").textContent=activity;
 
   }
-  function selectTrip(){
+  function selectTrip(frame=true){
     const chosen=selector.value;
     for(const [i,job] of jobs.entries()){
       const focus=chosen===String(i);
@@ -82,9 +138,11 @@ function startShift(){
       job.marker.setOpacity(chosen===""||focus?1:.44);
       if(focus){job.path.bringToFront();job.marker.setZIndexOffset(1000);}else job.marker.setZIndexOffset(0);
     }
-    const bounds=chosen===""?area:jobs[Number(chosen)].path.getBounds();
-    map.fitBounds(bounds,{padding:[40,55],maxZoom:17,animate:false});
-    panel.textContent=chosen===""?"Выберите машину или бригаду, чтобы увидеть направление, положение и время до конца участка.":"";
+    if(frame && visibleJobs.length){
+      const bounds=chosen===""?L.latLngBounds(visibleJobs.flatMap(job=>job.coords)):jobs[Number(chosen)].path.getBounds();
+      map.fitBounds(bounds,{padding:[40,55],maxZoom:17,animate:false});
+    }
+    panel.textContent=!visibleJobs.length?"":chosen===""?"Выберите машину или бригаду, чтобы увидеть направление, положение и время до конца участка.":"";
     const scene=byId("crew-scene"),showScene=chosen!==""&&jobs[Number(chosen)].route.walk;
     const caption=byId("crew-caption");
     if(showScene){
@@ -127,7 +185,10 @@ function startShift(){
       state:best.state||"working"
     };
   };
-  selector.onchange=selectTrip;selector.value="";selectTrip();setInterval(()=>{if(!document.hidden)tick();},2000);
+  selector.onchange=()=>selectTrip();
+  let saved="";try{saved=localStorage.getItem("kolomna.shift.territory")||"";}catch{}
+  if(saved&&!geo.places.some(p=>p[0]===saved))saved="";
+  setTerritory(saved,!saved);if(saved)locate(saved);setInterval(()=>{if(!document.hidden)tick();},2000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});
   const info=byId("weather-info"),load=byId("load-value");
   let latest=null;
@@ -170,7 +231,8 @@ function startShift(){
     // Не перегружаем: показываем температуру, состояние и наличие снега.
     // Источник и время замера человеку не нужны — они только мешают.
     byId("weather-temp").textContent=new Intl.NumberFormat("ru-RU",{maximumFractionDigits:1}).format(temp)+" °C";
-    info.textContent=condition+" · "+(snowy?"идёт снег":"снега нет");
+    const observed=new Date(latest.time*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"});
+    info.textContent=condition+" · "+(snowy?"идёт снег":"без снегопада")+" · "+observed+" МСК";
     byId("load-track").hidden=false;byId("load-track").style.setProperty("--load",pct+"%");
     byId("load-track").classList.toggle("high",pct>=70);
     load.textContent=pct+"% · "+(pct>=90?"пиковая":pct>=70?"повышенная":pct>=50?"средняя":"обычная");

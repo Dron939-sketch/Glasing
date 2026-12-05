@@ -136,6 +136,7 @@ function closePlace(){
 function selectPlace(place){
   hideSuggestions();closePlace();streetHighlight.clearLayers();byId("street-info").hidden=true;byId("address-note").textContent="";
   if(place.kind==="Улица"){searchStreet(place.title);placeQuery.value=place.title;return;}
+  if(place.kind==="Населённый пункт")window.selectShiftTerritory?.(place.title);
   currentPlace=place;placeQuery.value=place.title;
   const zoom=place.kind==="Населённый пункт"?14:17,point=L.latLng(place.lat,place.lon);
   const compact=window.matchMedia("(max-width:720px)").matches;
@@ -170,7 +171,7 @@ function renderPlaceWork(){
     line.append([site.street,p.siteId?"":Math.round(d)+" м",siteStatus[site.status],site.team].filter(Boolean).join(" · "));
     if(site.reason)line.append(document.createElement("br"),site.reason);
     if(site.updated)line.append(document.createElement("br"),"Обновлено "+new Date(site.updated.replace(" ","T")+"Z").toLocaleString("ru",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"})+" МСК");
-    box.append(line,button((site.due||site.status==="closed"?"Следить за участком №":"Сообщить, когда назначат срок · №")+site.id,()=>openSubscription(site)));
+    box.append(line,button((site.due||site.status==="closed"?"История и подписка · участок №":"История и срок · участок №")+site.id,()=>openSubscription(site)));
   }
   if(verified){const stamp=document.createElement("small");stamp.textContent=(siteOffline?"Нет связи · последние сведения на ":"Реестр проверен в ")+verified+" МСК";box.append(stamp);}
 }

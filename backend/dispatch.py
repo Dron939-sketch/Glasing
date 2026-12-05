@@ -38,6 +38,11 @@ def database():
             );
             CREATE TABLE IF NOT EXISTS ticket_addresses (ticket INTEGER PRIMARY KEY REFERENCES tickets(id), address TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS site_updates(ticket INTEGER PRIMARY KEY REFERENCES tickets(id), changed TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS site_history(
+                ticket INTEGER NOT NULL REFERENCES tickets(id), version INTEGER NOT NULL,
+                changed TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, status TEXT NOT NULL,
+                team TEXT NOT NULL, due TEXT NOT NULL, reason TEXT NOT NULL, has_photo INTEGER NOT NULL,
+                PRIMARY KEY(ticket,version));
             CREATE TABLE IF NOT EXISTS site_plans (
                 ticket INTEGER PRIMARY KEY REFERENCES tickets(id), team TEXT NOT NULL, due TEXT NOT NULL, reason TEXT NOT NULL
             );
