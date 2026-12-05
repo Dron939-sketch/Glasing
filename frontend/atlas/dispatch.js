@@ -127,9 +127,10 @@ function renderRoster(items,source){
       // полоса прогресса: видно, сколько прошёл и сколько осталось до ступени
       const bar=document.createElement("div");bar.className="rank-bar";
       const fill=document.createElement("i");fill.style.width=volunteerRankProgress(person.area)+"%";
-      row.append(bar);
+      bar.append(fill);row.append(bar);
     }
-    row.append(entry);byId("ranks").append(row);
+    row.insertBefore(entry,row.firstChild);
+    byId("ranks").append(row);
   }
   byId("ranking-note").textContent=count?"Рейтинг по подтверждённой площади: кто больше убрал, тот и выше. При равной площади место общее.":"Волонтёров пока не зарегистрировали.";
   refreshLayers();
