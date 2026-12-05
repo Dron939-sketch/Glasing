@@ -1,7 +1,16 @@
 "use strict";
 const geo=window.KOLOMNA_ATLAS;
 const map=L.map("map",{minZoom:8,maxZoom:18,zoomSnap:.25});
-const edge=L.geoJSON(geo.boundary,{style:{weight:2,color:"#168477",dashArray:"5 4",fill:false},interactive:false}).addTo(map);
+// Спутниковая подложка: зимний город видно как на снимке — дома, дворы, дороги.
+// Свои векторные слои (дороги, реки, дома) рисуем поверх полупрозрачно, чтобы
+// не спорить с фотографией, а дополнять её.
+const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+  maxZoom:18,attribution:'Спутник: Esri, Maxar, Earthstar Geographics'
+}).addTo(map);
+const labels=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',{
+  maxZoom:18,opacity:.9,attribution:'Подписи: CARTO, OpenStreetMap'
+}).addTo(map);
+const edge=L.geoJSON(geo.boundary,{style:{weight:2.5,color:"#e8f4ff",dashArray:"6 4",fill:false,opacity:.9},interactive:false}).addTo(map);
 const bounds=edge.getBounds();
 function whole(){map.fitBounds(bounds,{padding:[10,10]});}
 whole();map.setMaxBounds(bounds.pad(.5));
@@ -55,7 +64,7 @@ const DistrictLayer=L.GridLayer.extend({createTile(coords){
   for(const l of labels){ctx.strokeText(l.name,l.x,l.y);ctx.fillText(l.name,l.x,l.y);}
   return tile;
 }});
-new DistrictLayer({noWrap:true,bounds:bounds.pad(.04)}).addTo(map);
+new DistrictLayer({noWrap:true,bounds:bounds.pad(.04),opacity:.35}).addTo(map);
 const placeLayer=L.layerGroup().addTo(map);
 function showPlaces(){
   placeLayer.clearLayers();
