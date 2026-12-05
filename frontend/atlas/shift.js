@@ -15,7 +15,7 @@ function startShift(){
     for(let i=1;i<coords.length;i++)distance.push(distance[i-1]+coords[i-1].distanceTo(coords[i]));
     const role=special[index];
     const name=role?role.name+" №"+route.number:(route.walk?"Бригада ":"КамАЗ ")+String(route.number).padStart(2,"0");
-    selector.add(new Option(name+(route.locality?" · "+route.locality:route.walk?" · 3 человека":""),String(index)));
+    selector.add(new Option(name+(route.locality?" · "+route.locality:"")+(route.walk?" · 3 человека":""),String(index)));
     const color=route.walk?"#934caa":"#007c74";
     const path=L.polyline(coords,{color,weight:3,opacity:.52,dashArray:route.walk?"4 5":null}).addTo(fleetPreview);
     const html=route.walk?crewPictures(false):'<img src="'+(role?.kind||"kamaz")+'-winter.webp" alt="">';

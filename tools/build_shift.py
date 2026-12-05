@@ -13,14 +13,14 @@ cy = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) * scale / 2
 meters = 40075017 * math.cos(math.radians(lat)) / scale
 graphs = [nx.Graph(), nx.Graph()]
 streets = {}
-# Keep six urban vehicles and assign the last four ploughs to separate settlements.
+# Four machines in Kolomna, two in Ozyory and four on rural routes.
 villages = ("Черкизово", "Пирочи", "Апраксино", "Шеметово")
 rural = {}
 for name, kind, la, lo in data["places"]:
-    if name in villages:
+    if name in (*villages, "Озёры"):
         center = ((lo+180)/360*scale, (1-math.asinh(math.tan(math.radians(la)))/math.pi)*scale/2)
         rural[name] = (center, nx.Graph(), {})
-assert set(rural) == set(villages)
+assert set(rural) == {*villages, "Озёры"}
 vehicle_roads = {"primary", "secondary", "tertiary", "residential", "unclassified", "living_street"}
 for kind, name, points in data["roads"]:
     x, y = points[:2]
@@ -56,7 +56,7 @@ def address(p):
 shift=[]
 for group,(graph,count) in enumerate(zip(graphs,(10,))):
     usable = set().union(*(c for c in nx.connected_components(graph) if len(c)>=30))
-    for i in range(count-len(villages)):
+    for i in range(4):
         angle = 2*math.pi*(i+.3)/count
         target=(cx+1500*math.cos(angle), cy+1200*math.sin(angle))
         start=min(usable,key=lambda p:math.dist(p,target))
@@ -67,6 +67,19 @@ for group,(graph,count) in enumerate(zip(graphs,(10,))):
         assert len(path)>1 and distances[end]>50
         shift.append(dict(walk=bool(group),number=i+1,start=address(start),end=address(end),
                           points=[latlon(p) for p in path]))
+center, graph, names = rural["Озёры"]
+oz_roads = graph.subgraph(max(nx.connected_components(graph), key=len))
+for number, direction in [(5,-1),(6,1)]:
+    # Separate east and west work areas within the built-up part of the town.
+    sector = oz_roads.subgraph([p for p in oz_roads if (p[0]-center[0])*direction >= 0])
+    sector = sector.subgraph(max(nx.connected_components(sector),key=len))
+    start=min((p for p in sector if p in names),key=lambda p:math.dist(p,center))
+    ds=nx.single_source_dijkstra_path_length(sector,start,cutoff=2300,weight="weight")
+    end=max((p for p in ds if names.get(p) and names[p]!=names[start]),key=ds.get)
+    path=nx.shortest_path(sector,start,end,weight="weight")
+    assert ds[end]>700
+    shift.append(dict(walk=False,number=number,locality="Озёры",start="Озёры · "+names[start],
+                      end="Озёры · "+names[end],points=[latlon(p) for p in path]))
 for number, village in enumerate(villages, 7):
     center, graph, names = rural[village]
     network = graph.subgraph(max(nx.connected_components(graph), key=len))
@@ -85,17 +98,23 @@ stops=json.loads((atlas/"winter-detail.js").read_text(encoding="utf8").split("="
 roads=graphs[0].subgraph(max(nx.connected_components(graphs[0]),key=len))
 pairs=[("Уманская улица","Красная заря"),("Гостиница Советская","Музей боевой славы"),
        ("Парк мира","Магазин «Спорттовары»"),("Школа № 24","Профилакторий"),
-       ("Автостанция «Старая Коломна»","Площадь Двух Революций")]
-def platform(name):
-    for n,la,lo in stops:
+       ("Фабричная","Школа №1")]
+# OSM bus stop nodes 1670558014 and 5185271241, Ozyory.
+oz_stops=[("Фабричная",54.8526191,38.5549450),("Школа №1",54.8604412,38.5589391)]
+def platform(name, available, network):
+    for n,la,lo in available:
         if n==name:
             point=((lo+180)/360*scale,(1-math.asinh(math.tan(math.radians(la)))/math.pi)*scale/2)
-            return min(roads,key=lambda p:math.dist(p,point)),[la,lo]
+            node=min(network,key=lambda p:math.dist(p,point))
+            if available is oz_stops: assert math.dist(node,point)*meters<100
+            return node,[la,lo]
     raise ValueError(name)
 for i,(first,last) in enumerate(pairs,1):
-    a,pa=platform(first);b,pb=platform(last)
-    path=nx.shortest_path(roads,a,b,weight="weight")
+    available,network=(oz_stops,oz_roads) if i==5 else (stops,roads)
+    a,pa=platform(first,available,network);b,pb=platform(last,available,network)
+    path=nx.shortest_path(network,a,b,weight="weight")
     assert len(path)>1
     shift.append(dict(walk=True,number=i,start=first,end=last,platforms=[pa,pb],points=[latlon(p) for p in path]))
+shift[-1]["locality"]="Озёры"
 (atlas/"shift-routes.js").write_text("const shiftRoutes="+json.dumps(shift,ensure_ascii=False,separators=(",",":"))+";\n",encoding="utf8")
 print([(r["number"],r["start"],r["end"]) for r in shift])
