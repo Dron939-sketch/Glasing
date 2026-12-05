@@ -114,3 +114,4 @@
 .map-actions button{flex:none;min-width:0;min-height:52px;font-weight:700;line-height:1.2;
   display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 10px}
 @media(min-width:560px){.map-actions{grid-template-columns:repeat(4,1fr)}}
+#map.night-view{background:#28384d}#map.night-view .leaflet-tooltip{background:#263447;color:#eef4ff;border-color:#63758a}#map.night-view .leaflet-tooltip-top:before{border-top-color:#63758a}#map.night-view .leaflet-overlay-pane path.leaflet-interactive{filter:brightness(1.46) saturate(.88)}#map.night-view .winter-unit,#map.night-view .shift-icon img{filter:drop-shadow(0 1px 2px #091424)}

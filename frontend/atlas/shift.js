@@ -78,32 +78,9 @@ function startShift(){
   }
   selector.onchange=selectTrip;selector.value="";selectTrip();setInterval(tick,2000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});
-  const mode=byId("weather-mode"),info=byId("weather-info"),load=byId("workload");
+  const info=byId("weather-info"),load=byId("workload");
   let latest=null;
-  function weather(){
-    const samples={dry:[-8,0,0],snow:[-4,73,.12],heavy:[-7,75,.5]};
-    const example=mode.value!=="auto";
-    if(!example && (!latest || Math.abs(Date.now()-latest.time*1000)>7200000)){
-      byId("weather-icon").hidden=true;byId("shift-mode").textContent="";
-      info.textContent="Текущая погода недоступна. Можно выбрать погодный сценарий.";load.textContent="Расчётная загрузка по погоде недоступна.";return;
-    }
-    const [temp,code,snow]=example?samples[mode.value]:[latest.temperature_2m,latest.weather_code,latest.snowfall];
-    const snowy=snow>0||[71,73,75,77,85,86].includes(code), icy=[56,57,66,67].includes(code);
-    let condition=({0:"ясно",1:"преимущественно ясно",2:"переменная облачность",3:"пасмурно",45:"туман",48:"изморозь"})[code]||"осадки";
-    if(snowy)condition=[75,86].includes(code)?"сильный снег":"снег";
-    else if(icy)condition="переохлаждённые осадки";else if(code>=95)condition="гроза";else if(code>=51&&code<=57)condition="морось";else if(code>=61&&code<=82)condition="дождь";
-    const symbol=icy?"ice":snowy?([75,86].includes(code)||snow>=.4?"heavy":"snow"):code<=3?"dry":null;
-    const glyph=byId("weather-icon");glyph.hidden=!symbol;
-    if(symbol)glyph.src="weather-"+symbol+".webp";
-    const pct=snowy?([75,86].includes(code)||snow>=.4?95:75):icy?80:temp<=0&&code>=51?60:35;
-    const modeBadge=byId("shift-mode");
-    if(modeBadge){
-      modeBadge.textContent=snowy
-        ?"Экстренный режим: идёт снег — вся техника на линии, в приоритете дворы, остановки и подходы"
-        :"Стандартный режим: снега нет — плановая уборка по маршрутам";
-      modeBadge.className="shift-mode "+(snowy?"emergency":"standard");
-    }
-    const nextFactor=snowy?0.75:1;
+  function setWeatherSpeed(nextFactor){
     if(nextFactor!==weatherFactor){
       const now=Date.now()/1000;
       for(const job of jobs){
@@ -115,19 +92,47 @@ function startShift(){
       }
       weatherFactor=nextFactor;tick();
     }
+  }
+  function weather(){
+    if(!latest || Math.abs(Date.now()-latest.time*1000)>7200000){
+      setWeatherSpeed(1);
+      byId("weather-icon").hidden=true;byId("shift-mode").textContent="";
+      info.textContent="Свежие данные о погоде пока недоступны.";load.textContent="Расчётная загрузка по погоде недоступна.";return;
+    }
+    const [temp,code,snow]=[latest.temperature_2m,latest.weather_code,latest.snowfall];
+    const snowy=snow>0||[71,73,75,77,85,86].includes(code), icy=[56,57,66,67].includes(code);
+    let condition=({0:"ясно",1:"преимущественно ясно",2:"переменная облачность",3:"пасмурно",45:"туман",48:"изморозь"})[code]||"осадки";
+    if(snowy)condition=[75,86].includes(code)?"сильный снег":"снег";
+    else if(icy)condition="переохлаждённые осадки";else if(code>=95)condition="гроза";else if(code>=51&&code<=57)condition="морось";else if(code>=61&&code<=82)condition="дождь";
+    const symbol=icy?"ice":snowy?([75,86].includes(code)||snow>=.4?"heavy":"snow"):code<=3?"dry":null;
+    const glyph=byId("weather-icon");glyph.hidden=!symbol;
+    if(symbol)glyph.src="weather-"+symbol+".webp";
+    const pct=snowy?([75,86].includes(code)||snow>=.4?95:75):icy?80:temp<=0&&code>=51?60:35;
+    const modeBadge=byId("shift-mode");
+    if(modeBadge){
+      modeBadge.textContent=snowy
+        ?"Расчётный режим при снегопаде · приоритет остановкам и подходам"
+        :(icy?"Расчётный режим при гололёде · обработка покрытия":"Плановый режим уборки");
+      modeBadge.className="shift-mode "+(snowy?"emergency":"standard");
+    }
+    setWeatherSpeed(snowy?0.75:1);
     // Не перегружаем: показываем температуру, состояние и наличие снега.
     // Источник и время замера человеку не нужны — они только мешают.
-    info.textContent=(example?"Сценарий погоды · ":"")+temp+" °C · "+condition+" · "+(snowy?"идёт снег":"снега нет");
+    info.textContent=temp+" °C · "+condition+" · "+(snowy?"идёт снег":"снега нет");
     load.textContent="Расчётная загрузка смены: "+pct+"% · "+(pct>=90?"пиковая":pct>=70?"повышенная":pct>=50?"средняя":"обычная");
   }
+  let fetchingWeather=false,lastRequest=0;
   async function updateWeather(){
+    if(fetchingWeather)return;
+    fetchingWeather=true;lastRequest=Date.now();
     try{
       const res=await fetch("https://api.open-meteo.com/v1/forecast?latitude=55.09&longitude=38.77&current=temperature_2m,weather_code,snowfall&timeformat=unixtime",{signal:AbortSignal.timeout(8000)});
       if(!res.ok)throw Error();
       const data=(await res.json()).current;
       if([data.time,data.temperature_2m,data.weather_code,data.snowfall].every(Number.isFinite))latest=data;
     }catch{/* Leave a recent estimate visible until it expires. */}
-    weather();
+    fetchingWeather=false;weather();
   }
-  mode.onchange=weather;updateWeather();setInterval(updateWeather,900000);
+  updateWeather();setInterval(updateWeather,900000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden && Date.now()-lastRequest>=900000)updateWeather();});
 }

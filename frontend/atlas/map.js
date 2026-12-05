@@ -1,4 +1,21 @@
 "use strict";
+// Solar elevation at the centre of Kolomna; UTC milliseconds are independent of browser timezone.
+function kolomnaNight(time){
+  const rad=Math.PI/180,days=time/86400000-10957.5;
+  const angle=(357.529+0.98560028*days)*rad;
+  const longitude=(280.459+0.98564736*days+1.915*Math.sin(angle)+0.020*Math.sin(2*angle))*rad;
+  const tilt=(23.439-0.00000036*days)*rad;
+  const declination=Math.asin(Math.sin(tilt)*Math.sin(longitude));
+  const ascension=Math.atan2(Math.cos(tilt)*Math.sin(longitude),Math.cos(longitude));
+  const hourAngle=(280.46061837+360.98564736629*days+38.78)*rad-ascension;
+  const latitude=55.09*rad;
+  return Math.sin(latitude)*Math.sin(declination)+Math.cos(latitude)*Math.cos(declination)*Math.cos(hourAngle)<Math.sin(-0.833*rad);
+}
+const viewSelector=document.getElementById("background");
+let viewMode="auto";
+try{const saved=localStorage.getItem("kolomna.map.view");if(["auto","winter","night","satellite"].includes(saved))viewMode=saved;}catch{}
+viewSelector.value=viewMode;
+let isNight=viewMode==="night"||(viewMode==="auto"&&kolomnaNight(Date.now()));
 const geo=window.KOLOMNA_ATLAS;
 const map=L.map("map",{minZoom:8,maxZoom:20,zoomSnap:.25});
 // Спутниковая подложка: живой снимок города. Свои векторные слои (дороги,
@@ -87,11 +104,12 @@ const DistrictLayer=L.GridLayer.extend({createTile(coords){
     if(f.group==="buildings"){houses.push(f);continue;}
     const p=f.points;ctx.beginPath();ctx.moveTo((p[0]-left)/unit,(p[1]-top)/unit);
     for(let i=2;i<p.length;i+=2)ctx.lineTo((p[i]-left)/unit,(p[i+1]-top)/unit);
-    ctx.strokeStyle=f.group==="water"?"#98c3d4":f.z<=10?"#a3b3c3":f.z===12?"#bdc8d3":"#d3dae2";
+    ctx.strokeStyle=isNight?(f.group==="water"?"#40718c":f.z<=10?"#ad906a":f.z===12?"#747d88":"#546476"):(f.group==="water"?"#98c3d4":f.z<=10?"#a3b3c3":f.z===12?"#bdc8d3":"#d3dae2");
     ctx.lineWidth=f.group==="water"?(f.type==="river"?3:1.2):coords.z>=15?(f.z<=12?7:3.5)*Math.min(5,Math.max(1,1/unit)):f.z<=10?2.3:1.35;ctx.stroke();
     if(f.group==="roads" && coords.z>=15){
-      ctx.strokeStyle=f.z<=12?"#d0d8df":"#edf1f4";ctx.lineWidth=(f.z<=12?4:2)*Math.min(5,Math.max(1,1/unit));ctx.stroke();
+      ctx.strokeStyle=isNight?(f.z<=12?"#536078":"#46566c"):(f.z<=12?"#d0d8df":"#edf1f4");ctx.lineWidth=(f.z<=12?4:2)*Math.min(5,Math.max(1,1/unit));ctx.stroke();
     }
+    if(isNight&&coords.z>=15&&f.group==="roads"&&f.z<=12)drawRoadLights(ctx,p,left,top,unit);
     if(coords.z>=15&&f.group==="roads"&&f.name&&labels.length<4){
       const i=2*Math.floor(p.length/4),x=(p[i]-left)/unit,y=(p[i+1]-top)/unit;
       if(x>65&&x<191&&y>16&&y<240&&!labels.some(l=>Math.abs(l.y-y)<25||l.name===f.name))labels.push({x,y,name:f.name});
@@ -99,7 +117,7 @@ const DistrictLayer=L.GridLayer.extend({createTile(coords){
   }
   houses.sort((a,b)=>a.ymax-b.ymax || a.xmin-b.xmin);
   for(const house of houses)drawWinterHouse(ctx,house,left,top,unit);
-  ctx.font="11px Segoe UI, sans-serif";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#f5f8fc";ctx.fillStyle="#435356";
+  ctx.font="11px Segoe UI, sans-serif";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle=isNight?"#1b293c":"#f5f8fc";ctx.fillStyle=isNight?"#edf4ff":"#435356";
   for(const l of labels){ctx.strokeText(l.name,l.x,l.y);ctx.fillText(l.name,l.x,l.y);}
   return tile;
 }});
@@ -112,11 +130,23 @@ function scheduleBuildings(){clearTimeout(buildingsTimer);buildingsTimer=setTime
 map.on("zoomend",scheduleBuildings);
 scheduleBuildings();
 const imagery=L.layerGroup([satellite,labels]);
-document.getElementById("background").onchange=event=>{
-  const isWinter=event.target.value==="winter";
-  map.removeLayer(isWinter?imagery:winterMap);
-  map.addLayer(isWinter?winterMap:imagery);
+function updateMapView(){
+  const night=viewMode==="night"||(viewMode==="auto"&&kolomnaNight(Date.now()));
+  const changed=isNight!==night;
+  isNight=night;map.getContainer().classList.toggle("night-view",night);
+  edge.setStyle({color:night?"#8bd7c7":"#168477"});
+  if(viewMode==="satellite"){winterMap.remove();imagery.addTo(map);}
+  else{imagery.remove();winterMap.addTo(map);if(changed)winterMap.redraw();}
+  viewSelector.options[0].textContent=viewMode==="auto"?"Авто · сейчас "+(night?"ночь":"день"):"Авто · день и ночь";
+}
+viewSelector.onchange=()=>{
+  viewMode=viewSelector.value;
+  try{localStorage.setItem("kolomna.map.view",viewMode);}catch{}
+  updateMapView();
 };
+updateMapView();
+function syncSun(){if(viewMode==="auto"&&!document.hidden && isNight!==kolomnaNight(Date.now()))updateMapView();}
+setInterval(syncSun,30000);document.addEventListener("visibilitychange",syncSun);window.addEventListener("pageshow",syncSun);
 const placeLayer=L.layerGroup().addTo(map);
 function showPlaces(){
   placeLayer.clearLayers();
