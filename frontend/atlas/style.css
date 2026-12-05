@@ -136,3 +136,7 @@
 #layer-options{display:grid;grid-template-columns:1fr 1fr;gap:6px}#layer-options button{display:flex;align-items:center;gap:6px;text-align:left;padding:7px;min-width:0}#layer-options button[aria-pressed=true]{color:#104b48;background:#e5f4ef;border-color:#378277}#layer-options button[aria-pressed=true] strong:after{content:" ✓"}#layer-options img,.layer-symbol{width:32px;height:32px;object-fit:contain;flex:none}.layer-symbol{display:grid;place-items:center;font-weight:bold}.layer-symbol.reports{color:#a06616}.layer-symbol.skips{color:#b14337}#layer-options small{display:block;font-size:12px}.resident #site-status,#place-work strong{font-weight:700;font-size:17px;color:#173e52}.resident #search #geo{white-space:nowrap;padding-inline:8px}@media(max-width:390px){#layer-options button{font-size:14px}#layer-options img,.layer-symbol{width:24px}}
 #place-headline{font:700 19px/1.2 Georgia,serif;margin:0 24px 6px 0;color:#173e52}#site-card #site-status{font:700 22px/1.2 Georgia,serif}
 .city-miniature{object-fit:contain;filter:drop-shadow(0 2px 2px #20384c60)}.night-view .city-miniature{filter:brightness(.93) drop-shadow(0 1px 4px #ffc87d88)}.landmark-card strong,.landmark-card small{display:block}.landmark-card strong{font-size:16px}.landmark-card small{color:#566a72}.landmark-card .leaflet-popup-content p{margin:.45em 0}
+
+/* ---------- маршрут рядом с выбранной точкой ---------- */
+.place-route{margin:8px 0;padding:9px 11px;border-radius:9px;background:#eef5fa;color:#1f415c;
+  font-size:13.5px;font-weight:600;line-height:1.35}

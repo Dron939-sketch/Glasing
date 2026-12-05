@@ -109,6 +109,34 @@ function startShift(){
     }
     renderStatus();
   }
+  // Что рядом с точкой: ближайший маршрут, расстояние и длительность круга.
+  // Никаких выдуманных «в 7:20» — только то, что видно из расчёта смены.
+  window.streetPassInfo=function(lat,lon){
+    let best=null;
+    for(const job of jobs){
+      const {coords,distance,route}=job;
+      const total=distance[distance.length-1];
+      let bestD=Infinity;
+      for(const point of coords){
+        const d=point.distanceTo([lat,lon]);
+        if(d<bestD)bestD=d;
+      }
+      if(!best||bestD<best.distance)best={distance:bestD,job,route,total};
+    }
+    if(!best||best.distance>400)return null;
+    const speed=best.job.speed*weatherFactor;
+    const service=best.route.walk?6*60:0;
+    const cycle=Math.round((best.total/speed+service)*2/60);
+    const here=best.job.marker.getLatLng().distanceTo([lat,lon]);
+    return {
+      label:(best.route.walk?"Б":"К")+best.route.number,
+      kind:best.route.walk?"бригада ручной уборки":"снегоочиститель",
+      distance:Math.round(best.distance),
+      now:Math.round(here),
+      cycle:cycle,
+      state:best.job.state||"working"
+    };
+  };
   buildStatus();setInterval(renderStatus,2000);
   selector.onchange=selectTrip;selector.value="";selectTrip();setInterval(tick,2000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});

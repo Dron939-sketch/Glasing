@@ -23,6 +23,35 @@ function loadHouses(){
   }).catch(()=>{houseRequest=null;});
   return houseRequest;
 }
+let districtBounds=null;
+function areaBounds(){
+  if(!districtBounds){
+    try{
+      districtBounds=L.geoJSON(geo.boundary).getBounds();
+    }catch(error){
+      districtBounds=map.getBounds();
+    }
+  }
+  return districtBounds;
+}
+/* Школ, поликлиник и прочих ориентиров в нашем справочнике нет: в нём только
+   улицы, остановки и дома. Если по запросу ничего не нашлось — спрашиваем
+   OpenStreetMap напрямую, но только внутри округа и только по нажатию «Найти». */
+async function remoteSearch(query){
+  try{
+    const box=areaBounds();
+    const viewbox=[box.getWest(),box.getNorth(),box.getEast(),box.getSouth()].join(",");
+    const url="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ru&bounded=1&viewbox="+viewbox+"&q="+encodeURIComponent(query);
+    const response=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(9000)});
+    if(!response.ok)throw Error();
+    const rows=await response.json();
+    const kinds={school:"Школа",kindergarten:"Детский сад",hospital:"Больница",clinic:"Поликлиника",pharmacy:"Аптека",police:"Полиция",fire_station:"Пожарная часть"};
+    return rows.filter(row=>row.lat&&row.lon).map(row=>{
+      const title=row.display_name.split(",")[0].trim();
+      return record(title,kinds[row.type]||"Ориентир",Number(row.lat),Number(row.lon));
+    });
+  }catch{return [];}
+}
 function hideSuggestions(){searchSerial++;candidates=[];placeResults.hidden=true;placeResults.replaceChildren();}
 async function searchPlaces(submitted=false){
   const serial=++searchSerial,query=placeQuery.value.trim(),words=searchWords(query);
@@ -33,6 +62,13 @@ async function searchPlaces(submitted=false){
   candidates=addressBook.filter(row=>(!stopOnly||row.kind==="Остановка")&&words.every(w=>row.words.some(term=>
     /^\d/u.test(w)?term===w:term.startsWith(w))))
     .sort((a,b)=>Number(normalize(b.title)===normalize(query))-Number(normalize(a.title)===normalize(query))||a.words.length-b.words.length||a.title.localeCompare(b.title,"ru")).slice(0,10);
+  // Если в справочнике пусто — спрашиваем OSM: иначе школы и поликлиники не находятся.
+  if(!candidates.length && submitted){
+    const remote=await remoteSearch(query);
+    if(serial!==searchSerial)return;
+    candidates=remote;
+    if(remote.length)byId("address-note").textContent="Найдено по OpenStreetMap";
+  }
   placeResults.replaceChildren();
   if(submitted && candidates.length===1){selectPlace(candidates[0]);return;}
   for(const item of candidates){
@@ -112,3 +148,21 @@ map.on("click",e=>{
   if(nearest&&nearest.d<25)selectPlace({...nearest,kind:"Остановка"});
   else selectPlace(record("Выбранная точка","Участок карты",e.latlng.lat,e.latlng.lng));
 });
+
+/* Что рядом с выбранной точкой: ближайший маршрут смены.
+   Строка обновляется отдельно от панели, чтобы не дёргать перерисовку. */
+let routeLine=null;
+function renderRouteLine(){
+  const box=byId("place-work");
+  if(!currentPlace||!box){
+    if(routeLine){routeLine.remove();routeLine=null;}
+    return;
+  }
+  if(!routeLine){routeLine=document.createElement("p");routeLine.className="place-route";box.append(routeLine);}
+  if(typeof streetPassInfo!=="function"){routeLine.textContent="";return;}
+  const info=streetPassInfo(currentPlace.lat,currentPlace.lon);
+  routeLine.textContent=info
+    ?"Рядом маршрут "+info.label+" ("+info.kind+") · сейчас в "+info.now+" м · круг "+info.cycle+" мин"
+    :"Маршрут смены рядом не проходит. Если двор не убран — сообщите о проблеме.";
+}
+setInterval(renderRouteLine,5000);
