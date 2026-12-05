@@ -151,3 +151,176 @@ body[data-section=ranking] #leaders{margin:0;border:0;padding:0}
 .civic-title h1{color:#18384a;text-shadow:0 1px 8px #f8fbfc}
 .resident:has(.night-view) .civic-title{background:#1e3548}.resident:has(.night-view) .civic-title:before{filter:brightness(.70) saturate(.8)}.resident:has(.night-view) .civic-title h1{color:#f4f9fc;text-shadow:0 1px 6px #142837}
 @media(max-width:720px){.civic-title{min-height:64px}.civic-title:before{width:63%;background-position:70% 50%}}
+
+/* ============================================================
+   ТОКЕНЫ ДИЗАЙН-СИСТЕМЫ
+   Один акцент, нейтральная шкала, три семантики, три радиуса,
+   одна тень у панелей. Georgia — только в названии сервиса.
+   Всё, что ниже, переопределяет прежние значения по порядку каскада.
+   ============================================================ */
+:root{
+  /* акцент */
+  --accent:#0b6b5b;
+  --accent-strong:#085246;
+  --accent-soft:#e6f2ee;
+  /* нейтральная шкала: 6 тонов + белый */
+  --n-900:#111c25;
+  --n-800:#1b2733;
+  --n-700:#2b3a48;
+  --n-600:#4a5d6e;
+  --n-400:#8496a6;
+  --n-200:#d9e2ea;
+  --n-100:#eef3f7;
+  --n-50:#f7fafc;
+  /* семантика */
+  --ok:#0b6b5b;
+  --warn:#8a5a0b;
+  --err:#a3271d;
+  --ok-soft:#e6f2ee;
+  --warn-soft:#fbf1e2;
+  --err-soft:#fbeae8;
+  /* радиусы: ровно три */
+  --r-8:8px;
+  --r-12:12px;
+  --r-16:16px;
+  /* одна мягкая тень панелей */
+  --shadow-panel:0 1px 2px rgba(17,28,37,.05),0 10px 28px rgba(17,28,37,.07);
+  /* типографическая шкала */
+  --fs-12:12px;
+  --fs-14:14px;
+  --fs-16:16px;
+  --fs-20:20px;
+  --fs-28:28px;
+  --font-ui:Inter,"Segoe UI",system-ui,sans-serif;
+  --font-brand:Georgia,"Times New Roman",serif;
+}
+
+/* ---------- база ---------- */
+body{background:var(--n-100);color:var(--n-800);font:var(--fs-16)/1.5 var(--font-ui)}
+main{--pad:16px}
+
+/* ---------- шапка: тёмный нейтральный вместо синего ---------- */
+.civic-header{background:#fff;border-bottom:1px solid var(--n-200)}
+.civic-region{background:var(--n-800);color:#fff;font-size:var(--fs-12);letter-spacing:.04em;text-transform:none}
+.civic-title h1{font:700 var(--fs-28)/1.2 var(--font-brand);color:var(--n-900)}
+.civic-menu{background:#fff;border-top:1px solid var(--n-200);box-shadow:none}
+.civic-menu button{color:var(--n-600);font-size:var(--fs-14);font-weight:600;min-height:44px}
+.civic-menu button:hover,.civic-menu button:focus-visible{color:var(--accent)}
+.civic-menu button[aria-current],.civic-menu button.active{color:var(--accent)}
+
+/* ---------- панели и карточки ---------- */
+.resident .card,.resident .atlas{background:#fff;border:1px solid var(--n-200);border-radius:var(--r-16)}
+.resident .card{padding:16px}
+.resident .card h2,.resident dialog h2{font:700 var(--fs-20)/1.25 var(--font-ui);color:var(--n-900)}
+.resident .card summary,.resident dialog label{color:var(--n-700);font-size:var(--fs-14)}
+
+/* ---------- типографика: только шкала ---------- */
+#layer-note,.map-caption,.rank-words span,.legend-list li{font-size:var(--fs-14)!important}
+.rank-words strong{font-size:var(--fs-16)}
+.place,.rank-words small,.resident small,#registry-time{font-size:var(--fs-12)!important}
+#street-info,.place-route,.shift-mode{font-size:var(--fs-14)!important}
+
+/* ---------- формы и кнопки ---------- */
+input:not([type=checkbox]),select,textarea,#query{
+  border:1px solid var(--n-200);border-radius:var(--r-12);font:var(--fs-16)/1.4 var(--font-ui);
+  color:var(--n-900);background:#fff;min-height:44px;padding:0 12px}
+textarea{min-height:88px;padding:10px 12px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,#query:focus-visible{
+  outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+button{border-radius:var(--r-12);font:600 var(--fs-14)/1.2 var(--font-ui)}
+button.primary,.map-actions .primary,#save,.primary{
+  background:var(--accent);color:#fff;border:1px solid var(--accent)}
+button.primary:hover{background:var(--accent-strong)}
+.map-actions button:not(.primary){background:var(--n-50);color:var(--n-800);border:1px solid var(--n-200)}
+.map-actions button:not(.primary):hover{background:var(--n-100)}
+#geo,#legend-open{background:var(--n-50)!important;color:var(--n-800)!important}
+
+/* ---------- слои ---------- */
+#layer-options button,#layers button{
+  background:#fff;border:1px solid var(--n-200);border-radius:var(--r-12);
+  color:var(--n-700);font-size:var(--fs-12);font-weight:600;min-height:36px;padding:6px 10px}
+#layer-options button[aria-pressed=true],#layers button[aria-pressed=true]{
+  background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong)}
+#layer-options button i,#layers button i{box-shadow:none!important;opacity:1}
+.dot-fleet{background:var(--accent)}
+.dot-brigades{background:var(--warn)}
+.dot-volunteers{background:var(--n-800)}
+.dot-cameras{background:var(--n-600)}
+.dot-reports{background:var(--n-400)}
+.dot-skips{background:var(--err)}
+.map-caption{background:rgba(255,255,255,.94);border:1px solid var(--n-200);border-radius:var(--r-12);color:var(--n-700)}
+
+/* ---------- блоки-сообщения ---------- */
+#street-info,.place-route{background:var(--n-100);color:var(--n-700);border:1px solid var(--n-200);border-radius:var(--r-12)}
+.shift-mode{border-radius:var(--r-12);border-width:1px;border-style:solid}
+.shift-mode.standard{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.shift-mode.emergency{background:var(--err-soft);color:var(--err);border-color:var(--err)}
+#notice,.notice{color:var(--n-600);font-size:var(--fs-14)}
+
+/* ---------- рейтинг ---------- */
+#leaders{border-top:1px solid var(--n-200)}
+#ranks button{background:#fff;border:1px solid var(--n-200);border-radius:var(--r-12);padding:10px}
+#ranks button:hover{background:var(--n-50)}
+.place{color:var(--n-600)}
+.rank-bar{background:var(--n-200);border-radius:var(--r-8);height:6px}
+.rank-bar i{background:var(--accent);border-radius:var(--r-8)}
+#ranks .rank-first .rank-bar i{background:var(--warn)}
+
+/* ---------- знаки на карте: без теней ---------- */
+.dispatch-pin,.skip-pin,.here-pin,.truck-icon,.winter-unit,.shift-icon img,
+.leaflet-marker-icon img,.leaflet-div-icon{box-shadow:none!important;filter:none!important;text-shadow:none!important}
+.skip-pin{background:var(--err);border:2px solid #fff;width:24px;height:24px;font-size:13px}
+.here-pin{background:var(--accent);border:3px solid #fff;box-shadow:0 0 0 5px rgba(11,107,91,.18)!important}
+.dispatch-pin{border-radius:var(--r-8);background:#fff;border:1px solid var(--n-200)}
+
+/* ---------- диалоги ---------- */
+dialog{border:1px solid var(--n-200);border-radius:var(--r-16);box-shadow:var(--shadow-panel);padding:20px}
+dialog::backdrop{background:rgba(17,28,37,.42)}
+#site-card,#subscription{border-radius:var(--r-16)}
+
+/* ---------- мобильные поправки под шкалу ---------- */
+@media(max-width:440px){
+  .civic-title h1{font-size:22px}
+  #layer-options button,#layers button{font-size:var(--fs-12);min-height:34px}
+  .resident .card h2{font-size:18px}
+}
+/* ---------- шапка без фото-баннера ---------- */
+.civic-title{background:#fff!important;min-height:auto;padding-block:14px}
+.civic-title:before{content:none!important;display:none!important}
+.civic-title h1{color:var(--n-900);text-shadow:none}
+.resident:has(.night-view) .civic-title{background:#fff!important}
+
+/* ---------- Georgia только в названии сервиса ---------- */
+.resident .card h2,.resident dialog h2,
+#place-sheet h2,#place-headline,#site-card #site-status,
+.forecast-line h3,.forecast h3,.shift-panel h3{
+  font-family:var(--font-ui)!important;color:var(--n-900)}
+#place-sheet h2,#place-headline{font-size:var(--fs-20);font-weight:700;line-height:1.25}
+.forecast-line h3,.forecast h3{font-size:var(--fs-16);font-weight:700}
+#site-card #site-status{font-size:var(--fs-20);font-weight:700}
+/* Заголовок сервиса: в ночном режиме он был белым под тёмный баннер.
+   Баннера больше нет — цвет должен быть тёмным в обоих режимах. */
+.civic-title h1,.resident:has(.night-view) .civic-title h1{color:var(--n-900)!important;text-shadow:none!important}
+.civic-region{color:#fff!important}
+/* ---------- добираем остатки скруглений до трёх значений ---------- */
+.forecast,#ranks button,#rank-steps li,.legend-mark,.skip-pin{/* 10px и 50% -> токены */}
+.forecast,#ranks button{border-radius:var(--r-12)!important}
+.legend-mark,#place-close,.civic-menu button{border-radius:var(--r-8)!important}
+#place-sheet,#site-card,#subscription,[class*="sheet"]{border-radius:var(--r-16)!important}
+#place-sheet:before,#place-sheet:after{border-radius:var(--r-16)!important}
+.rank-bar,.rank-bar i{border-radius:var(--r-8)!important}
+input,select,textarea,button{border-radius:var(--r-12)}
+.forecast-line img,.legend-list img{border-radius:var(--r-8)}
+
+/* ---------- нейтрализуем лишние фоны панелей ---------- */
+.forecast{background:var(--n-50);border-color:var(--n-200)}
+#ranks button{background:#fff;border-color:var(--n-200)}
+#shift-panel{border-bottom-color:var(--n-200)}
+.map-caption,.civic-menu,.civic-header,.resident .card,.resident .atlas{box-shadow:none}
+.resident .card,.resident .atlas{box-shadow:var(--shadow-panel)}
+/* ---------- последние скругления: контролы карты и подсказки ---------- */
+.leaflet-tooltip{border-radius:var(--r-8)!important;box-shadow:none!important;border:1px solid var(--n-200)!important;
+  background:#fff!important;color:var(--n-800)!important;font:var(--fs-12)/1.35 var(--font-ui)!important}
+.leaflet-control-zoom,.leaflet-control-zoom a,.leaflet-bar,.leaflet-bar a{border-radius:var(--r-8)!important;box-shadow:none!important}
+.street-choices,.camera-source{border-radius:var(--r-12)!important}
+#vol-dialog,#report-modal,.modal-card{border-radius:var(--r-16)!important}
