@@ -56,6 +56,7 @@ function unitIcon(kind,id){
 function renderRoster(items,source){
   const openedId=map._popup?._source?.options?.registryId;
   roster=items;
+  const volunteers=[];
   publicFleet.clearLayers();publicBrigades.clearLayers();publicVolunteers.clearLayers();
   camerasGroup.clearLayers();skipsGroup.clearLayers();byId("ranks").replaceChildren();
   let previous=-1,place=0,count=0;
@@ -105,6 +106,8 @@ function renderRoster(items,source){
   for(const [index,person] of volunteers.entries()){
     if(person.area!==prevArea){rankPlace=index+1;prevArea=person.area;}
     const rank=typeof volunteerRankText==="function"?volunteerRankText(person.area):"";
+    const row=document.createElement("li");
+    byId("ranks").append(row);
     row.className=rankPlace===1?"rank-first":"";
     const label=(rankPlace===1?"🥇 ":"")+rankPlace+". "+person.name+" · "+(person.area+" м²")+(rank?" · "+rank:"");
     row.append(button(label,()=>{map.setView([person.lat,person.lon],16);
