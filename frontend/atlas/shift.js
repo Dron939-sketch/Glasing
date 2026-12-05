@@ -53,7 +53,6 @@ function startShift(){
   function setTerritory(name, frame=false){
     territory=name;
     byId("shift-panel").dataset.cover=name==="Озёры"?"ozery":name&&name!=="Коломна"?"district":"kolomna";
-    byId("oz-credit").hidden=name!=="Озёры";
     visibleJobs=jobs.filter(job=>!name||(job.route.locality||"Коломна")===name);
     selector.replaceChildren(new Option(name?"Все маршруты территории":"Все машины и бригады",""));
     for(const job of visibleJobs){

@@ -405,7 +405,23 @@ body.resident{--accent:#325c92;--accent-strong:#234773;--accent-soft:#eaf0f8;--n
 .shift-cover::before{background-image:linear-gradient(90deg,#234773 8%,rgba(35,71,115,.88) 45%,rgba(35,71,115,.25)),url(kolomna-river.webp)}
 [data-cover=ozery] .shift-cover::before{background:linear-gradient(90deg,#234773 3%,rgba(35,71,115,.83) 39%,rgba(35,71,115,.10) 76%),url(ozery-winter.webp) center top/cover no-repeat}
 [data-cover=district] .shift-cover::before{background:linear-gradient(110deg,#234773,#5079aa)}
-#oz-credit{display:block;color:#545468;margin-top:3px}#oz-credit[hidden]{display:none}
 #shift-trip:not([hidden]){padding:10px 12px;background:#f5f7fb;border-left:3px solid #325c92;border-radius:6px;white-space:normal}
 #trip-label,#trip-data{color:#485868;font-size:13px}#trip-main{display:block;color:#151528;font-size:18px;line-height:1.25}
 #trip-time{font-weight:650;color:#234773}#trip-details{margin-top:7px}#trip-details summary{cursor:pointer}#trip-data{white-space:pre-line}
+
+.winter-margin{display:none}
+@media(min-width:1500px){
+  .winter-margin{position:fixed;inset-block:0;width:calc((100% - 1366px)/2);display:flex;flex-direction:column;justify-content:space-around;align-items:center;overflow:hidden;pointer-events:none}
+  .winter-margin.left{left:0}.winter-margin.right{right:0}
+  .winter-margin i{display:block;width:min(78%,160px);flex:none;background-image:url(winter-symbols.jpg);background-repeat:no-repeat;mask-image:radial-gradient(ellipse at center,#000 58%,transparent 81%)}
+  .winter-margin .season-wordmark{width:min(97%,230px)}
+  .winter-margin .season-heart{background-image:url(winter-heart.jpg)}
+}
+.map-data-credit .art-source{padding:0 6px 3px;max-width:230px}
+.map-data-credit .art-source summary{display:list-item;min-height:0;font:inherit;color:#325c92}
+.season-wordmark{aspect-ratio:892/455;background-size:179.372% auto;background-position:49.718% 46.517%}
+.season-skate{aspect-ratio:273/268;background-size:586.081% auto;background-position:13.188% 1.266%}
+.season-gift{aspect-ratio:310/310;background-size:516.129% auto;background-position:0.930% 98.305%}
+.season-tree{aspect-ratio:231/354;background-size:692.641% auto;background-position:3.944% 31.136%}
+.season-mitten{aspect-ratio:270/240;background-size:592.593% auto;background-position:59.023% 2.424%}
+.season-heart{aspect-ratio:365/388;background-size:328.767% auto;background-position:72.216% 45.296%}

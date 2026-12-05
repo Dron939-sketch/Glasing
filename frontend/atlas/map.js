@@ -47,7 +47,7 @@ const dataCredit=L.control({position:"bottomright"});
 dataCredit.onAdd=function(){
   const details=L.DomUtil.create("details","map-data-credit");
   details.open=true;
-  details.innerHTML='<summary aria-label="Источники карты"><span aria-hidden="true">ⓘ</span></summary><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>';
+  details.innerHTML='<summary aria-label="Источники карты"><span aria-hidden="true">ⓘ</span></summary><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a><details class="art-source"><summary>Об иллюстрации Озёр</summary>Троицкий храм в Озёрах. Зимняя иллюстрация по <a href="https://commons.wikimedia.org/wiki/File:Ozyory_08-2016_img07_Trinity_Church.jpg">фотографии A.Savin</a>. <a href="https://artlibre.org/licence/lal/en/">Free Art License</a></details>';
   L.DomEvent.disableClickPropagation(details);
   let timer;
   const observer=new IntersectionObserver(entries=>{
