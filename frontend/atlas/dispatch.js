@@ -19,20 +19,33 @@ const DEMO_UNITS=[
   {id:"v3",kind:"volunteer",name:"Остановка «Красная заря»",lat:55.0756,lon:38.7699,area:160,jobs:1},
   {id:"c1",kind:"camera",name:"Камера · остановка «У школы»",lat:55.0781,lon:38.7752},
   {id:"c2",kind:"camera",name:"Камера · Коломенская улица",lat:55.0802,lon:38.7801},
-  {id:"c3",kind:"camera",name:"Камера · площадь Советская",lat:55.0769,lon:38.7788}
+    {id:"c1",kind:"camera",name:"Камера · остановка «У школы»",lat:55.0781,lon:38.7752},
+  {id:"c2",kind:"camera",name:"Камера · Коломенская улица",lat:55.0802,lon:38.7801},
+  {id:"c3",kind:"camera",name:"Камера · площадь Советская",lat:55.0769,lon:38.7788},
+  // Пропущенные дворы: не «забыли», а перебросили технику по заявке Добродела.
+  {id:"s1",kind:"skip",name:"Двор на ул. Свердлова, 1",lat:55.0799,lon:38.7766,
+   reason:"Поступила заявка в Добродел по адресу ул. Октябрьской Революции, 12 — технику перебросили туда.",
+   back:"Вернёмся 6 декабря, 08:00–10:00"},
+  {id:"s2",kind:"skip",name:"Подход к дому на ул. Красная Заря, 3",lat:55.0761,lon:38.7711,
+   reason:"Поступила заявка в Добродел по адресу Коломенская, 7 — бригаду перебросили на расчистку подхода.",
+   back:"Вернёмся 6 декабря, 10:00–12:00"},
+  {id:"s3",kind:"skip",name:"Двор на ул. Шилова, 5",lat:55.0828,lon:38.7819,
+   reason:"Поступила заявка в Добродел по адресу ул. Ленина, 24 — КамАЗ сняли с маршрута на посыпку.",
+   back:"Вернёмся 7 декабря, 08:00–10:00"}
 ];
 
 function unitIcon(kind){
   if(kind==="kamaz" || kind==="brigade")return L.icon({className:"winter-unit",iconUrl:kind==="kamaz"?"kamaz-winter.webp":"crew-winter.webp",iconSize:[54,42],iconAnchor:[27,26]});
   if(kind==="gazelle")return L.icon({iconUrl:"gazelle.svg",iconSize:[42,26],iconAnchor:[21,20]});
   if(kind==="camera")return L.divIcon({className:"dispatch-pin",html:"📷",iconSize:[30,30]});
+  if(kind==="skip")return L.divIcon({className:"skip-pin",html:"!",iconSize:[26,26],iconAnchor:[13,13]});
   return L.divIcon({className:"dispatch-pin",html:({loader:"🚜",volunteer:"🧤"})[kind]||"•",iconSize:[30,30]});
 }
 
 function renderRoster(items){
   roster=items;
   publicFleet.clearLayers();publicBrigades.clearLayers();publicVolunteers.clearLayers();
-  camerasGroup.clearLayers();byId("ranks").replaceChildren();
+  camerasGroup.clearLayers();skipsGroup.clearLayers();byId("ranks").replaceChildren();
   let previous=-1,place=0,count=0;
   for(const item of roster){
     const kind=item.kind;
@@ -47,6 +60,16 @@ function renderRoster(items){
       row.append(button(item.name+" · "+detail,()=>{map.setView([item.lat,item.lon],16);marker.openPopup();}));
       byId("ranks").append(row);
     }else if(item.brigade){card.textContent+=" · "+(roster.find(r=>r.id===item.brigade)?.name||"");}
+    if(kind==="skip"){
+      // Пропуск — не «забыли», а объяснимое решение. Причина важнее факта.
+      const box=document.createElement("div");
+      const head=document.createElement("b");head.textContent=item.name;
+      const why=document.createElement("p");why.textContent=item.reason||"Причина не указана";
+      const when=document.createElement("p");when.textContent=item.back||"Срок возврата уточняется";
+      box.append(head,why,when);
+      L.marker([item.lat,item.lon],{icon:icon,title:item.name}).bindPopup(box).addTo(skipsGroup);
+      continue;
+    }
     const marker=L.marker([item.lat,item.lon],{icon,title:item.name}).bindPopup(card);
     if(kind==="volunteer")marker.addTo(publicVolunteers);
     else if(kind==="brigade")marker.addTo(publicBrigades);

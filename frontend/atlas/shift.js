@@ -2,8 +2,10 @@
 if(!document.body.classList.contains("picking"))startShift();
 function startShift(){
   const selector=byId("shift-unit"), panel=byId("shift-trip");
+  let weatherFactor=1;
   const jobs=shiftRoutes.map((route,index)=>{
-    const coords=route.points.map(p=>L.latLng(p)),distance=[0];
+    // маршрут проецируем на дорожную сеть: машина идёт по улицам, не сквозь дворы
+    const coords=snapRoute(route.points).map(p=>L.latLng(p)),distance=[0];
     for(let i=1;i<coords.length;i++)distance.push(distance[i-1]+coords[i-1].distanceTo(coords[i]));
     const name=(route.walk?"Бригада ":"КамАЗ ")+String(route.number).padStart(2,"0");
     selector.add(new Option(name+(route.walk?" · 3 человека":""),String(index)));
@@ -24,7 +26,7 @@ function startShift(){
   function tick(){
     const now=Date.now()/1000;
     for(const [i,job] of jobs.entries()){
-      const {coords,distance,speed,route}=job,total=distance[distance.length-1];
+      const {coords,distance,route}=job,total=distance[distance.length-1],speed=job.speed*weatherFactor;
       const drive=total/speed, service=route.walk?6*60:0, half=drive+service;
       const phase=(now+i*139)%(2*half),forward=phase<half;
       const elapsed=phase%half,cleaning=elapsed>=drive;
@@ -79,6 +81,14 @@ function startShift(){
     if(snowy)condition=[75,86].includes(code)?"сильный снег":"снег";
     else if(icy)condition="переохлаждённые осадки";else if(code>=95)condition="гроза";else if(code>=51&&code<=57)condition="морось";else if(code>=61&&code<=82)condition="дождь";
     const pct=snowy?([75,86].includes(code)||snow>=.4?95:75):icy?80:temp<=0&&code>=51?60:35;
+    const modeBadge=byId("shift-mode");
+    if(modeBadge){
+      modeBadge.textContent=snowy
+        ?"Экстренный режим: идёт снег — вся техника на линии, в приоритете дворы, остановки и подходы"
+        :"Стандартный режим: снега нет — плановая уборка по маршрутам";
+      modeBadge.className="shift-mode "+(snowy?"emergency":"standard");
+    }
+    weatherFactor=snowy?0.75:1;
     info.textContent=(example?"Сценарий погоды":"По модели Open-Meteo на "+new Date(latest.time*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"})+" МСК")+" · "+temp+" °C · "+condition+" · "+(snowy?"идёт снег":"снега нет");
     load.textContent="Расчётная загрузка смены: "+pct+"% · "+(pct>=90?"пиковая":pct>=70?"повышенная":pct>=50?"средняя":"обычная");
   }

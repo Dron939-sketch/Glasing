@@ -101,12 +101,14 @@ const publicFleet=L.layerGroup();       // КамАЗы и погрузчики 
 const publicBrigades=L.layerGroup();    // бригады ручной уборки
 const publicVolunteers=L.layerGroup();  // волонтёры
 const camerasGroup=L.layerGroup();      // камеры у остановок
+const skipsGroup=L.layerGroup();        // пропущенные дворы с причиной
 const LAYERS={
   fleet:[fleetPreview,publicFleet],
   brigades:[publicBrigades],
   volunteers:[publicVolunteers],
   cameras:[camerasGroup],
-  reports:[markers]
+  reports:[markers],
+  skips:[skipsGroup]
 };
 const LAYER_NOTE={
   fleet:"Техника: КамАЗы с отвалом и погрузчики",
@@ -115,7 +117,7 @@ const LAYER_NOTE={
   cameras:"Камеры у остановок — пока не подключены",
   reports:"Обращения жителей"
 };
-const shownLayers=new Set(["fleet"]);
+const shownLayers=new Set(["fleet","skips"]);
 
 function refreshLayers(){
   for(const name in LAYERS){

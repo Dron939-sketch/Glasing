@@ -38,3 +38,16 @@
 .dot-cameras{background:#7b61ff}
 .dot-reports{background:#0a7d5f}
 @media(max-width:440px){#layers button{font-size:11.5px;padding:7px 9px;gap:5px}#layers button i{width:8px;height:8px}}
+/* ---------- пропущенный двор ---------- */
+.dot-skips{background:#b42318}
+.skip-pin{width:26px;height:26px;border-radius:50%;background:#e5484d;border:3px solid #fff;
+  box-shadow:0 2px 8px #00000059;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:900;font-size:15px;line-height:1}
+.skip-pin .leaflet-popup-content b{display:block;margin-bottom:4px}
+
+/* ---------- режим смены по погоде ---------- */
+.shift-mode{margin:8px 0;padding:10px 12px;border-radius:12px;font-size:13.5px;font-weight:700;line-height:1.35}
+.shift-mode.emergency{background:#fdecec;color:#b42318;border:1px solid #f2b8b5}
+.shift-mode.standard{background:#e6f4ee;color:#0a5f49;border:1px solid #b9e0d0}
+/* слои — одной прокручиваемой строкой, чтобы не закрывали карту */
+#layers{flex-wrap:nowrap;max-width:none;right:8px;overflow-x:auto}
