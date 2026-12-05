@@ -37,6 +37,9 @@
 
 Подробнее — [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## Адрес карты
+https://glasing-ddd989.msk1.amvera.tech/atlas/ — Москва, регион msk1.
+
 ## Быстрый старт
 
 ```bash
