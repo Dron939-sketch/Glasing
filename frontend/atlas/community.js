@@ -111,13 +111,13 @@ const LAYERS={
   skips:[skipsGroup]
 };
 const LAYER_NOTE={
-  fleet:"Техника: КамАЗы с отвалом и погрузчики",
+  fleet:"Техника и участки вывоза снега",
   brigades:"Бригады ручной уборки",
   volunteers:"Волонтёры: участок и подтверждённая площадь",
   cameras:"Камеры у остановок — пока не подключены",
   reports:"Обращения жителей"
 };
-const shownLayers=new Set(["fleet","skips"]);
+const shownLayers=new Set(["fleet","volunteers","skips"]);
 
 function refreshLayers(){
   for(const name in LAYERS){

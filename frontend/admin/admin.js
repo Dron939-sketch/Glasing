@@ -4,12 +4,20 @@ let units=[],unitId=crypto.randomUUID(),workId=crypto.randomUUID();
 function choices(id,rows,placeholder){
   el(id).replaceChildren(new Option(placeholder,""),...rows.map(r=>new Option(r.name,r.id)));
 }
-function teamVisibility(){el("team-label").hidden=!["kamaz","loader"].includes(el("type").value);}
+function teamVisibility(){
+  const kind=el("type").value;
+  el("team-label").hidden=!["kamaz","loader","tipper","brush","spreader"].includes(kind);
+  const statuses={coordinator:{open:"Сбор открыт",closed:"Сбор закрыт"},snow_site:{queued:"Ожидает вывоза",loading:"Идёт погрузка",complete:"Подтверждаю: участок очищен"}};
+  el("state-label").hidden=!statuses[kind];
+  el("unit-state").replaceChildren(...Object.entries(statuses[kind]||{}).map(([key,label])=>new Option(label,key)));
+}
 function edit(){
   const item=units.find(r=>r.id===el("record").value);
   unitId=item?.id || crypto.randomUUID();
   for(const [id,field] of [["name","name"],["lat","lat"],["lon","lon"],["team","brigade"]])el(id).value=item?.[field]??"";
   el("type").value=item?.kind??"kamaz";el("type").disabled=Boolean(item);teamVisibility();
+  if(item?.state)el("unit-state").value=item.state;
+  el("unit-note").value=item?.note||"";
 }
 async function refresh(){
   const response=await fetch("/api/public/dispatch",{cache:"no-store"});
@@ -30,7 +38,7 @@ async function save(event,path,data,after){
   }catch(error){el("status").textContent=error.message;}finally{submit.disabled=false;}
 }
 el("record").onchange=edit;el("type").onchange=teamVisibility;
-el("unit").onsubmit=e=>save(e,"units/"+unitId,{kind:el("type").value,name:el("name").value,lat:Number(el("lat").value),lon:Number(el("lon").value),brigade:el("team-label").hidden?null:el("team").value||null},edit);
+el("unit").onsubmit=e=>save(e,"units/"+unitId,{kind:el("type").value,name:el("name").value,lat:Number(el("lat").value),lon:Number(el("lon").value),note:el("unit-note").value,state:el("unit-state").value||null,brigade:el("team-label").hidden?null:el("team").value||null},edit);
 el("work").onsubmit=e=>save(e,"work/"+workId,{volunteer:el("worker").value,site:el("site").value,area:Number(el("area").value)},()=>{workId=crypto.randomUUID();el("work").reset();});
 refresh().catch(()=>{el("status").textContent="Серверный реестр недоступен. Проверьте подключение API.";});
 window.addEventListener("message",event=>{

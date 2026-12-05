@@ -3,16 +3,21 @@ if(!document.body.classList.contains("picking"))startShift();
 function startShift(){
   const selector=byId("shift-unit"), panel=byId("shift-trip");
   let weatherFactor=1;
+  const special=[
+    {kind:"tipper",name:"Самосвал",task:"вывоз снега",prefix:"С"},
+    {kind:"spreader",name:"Пескоразбрасыватель",task:"обработка покрытия",prefix:"П"}
+  ];
   const jobs=shiftRoutes.map((route,index)=>{
     // маршрут проецируем на дорожную сеть: машина идёт по улицам, не сквозь дворы
     const coords=snapRoute(route.points).map(p=>L.latLng(p)),distance=[0];
     for(let i=1;i<coords.length;i++)distance.push(distance[i-1]+coords[i-1].distanceTo(coords[i]));
-    const name=(route.walk?"Бригада ":"КамАЗ ")+String(route.number).padStart(2,"0");
+    const role=special[index];
+    const name=role?role.name+" №"+route.number:(route.walk?"Бригада ":"КамАЗ ")+String(route.number).padStart(2,"0");
     selector.add(new Option(name+(route.walk?" · 3 человека":""),String(index)));
     const color=route.walk?"#934caa":"#007c74";
     const path=L.polyline(coords,{color,weight:3,opacity:.52,dashArray:route.walk?"4 5":null}).addTo(fleetPreview);
-    const html=route.walk?crewPictures(false):'<img src="kamaz-winter.webp" alt="">';
-    const marker=L.marker(coords[0],{title:name,icon:L.divIcon({className:"shift-icon",html:html+"<b>"+(route.walk?"Б":"К")+route.number+"</b>",iconSize:[54,42],iconAnchor:[27,26]})}).addTo(fleetPreview);
+    const html=route.walk?crewPictures(false):'<img src="'+(role?.kind||"kamaz")+'-winter.webp" alt="">';
+    const marker=L.marker(coords[0],{title:name,icon:L.divIcon({className:"shift-icon",html:html+"<b>"+(role?.prefix||(route.walk?"Б":"К"))+route.number+"</b>",iconSize:[54,42],iconAnchor:[27,26]})}).addTo(fleetPreview);
     function choose(){selector.value=String(index);selectTrip();}
     path.on("click",choose);marker.on("click",choose);
     const platforms=L.layerGroup();
@@ -20,7 +25,7 @@ function startShift(){
       L.circleMarker(p,{radius:6,color:"#fff",weight:2,fillColor:"#007a70",fillOpacity:1})
         .bindTooltip(k?route.end:route.start,{permanent:true,direction:"top"}).addTo(platforms);
     });
-    return {route,coords,distance,name,path,marker,platforms,speed:route.walk?5:3.3};
+    return {role,route,coords,distance,name,path,marker,platforms,speed:route.walk?5:3.3};
   });
   const area=L.latLngBounds(jobs.flatMap(job=>job.coords));
   function tick(){
@@ -45,7 +50,7 @@ function startShift(){
       }
       if(selector.value===String(i)){
         const remaining=forward?total-traveled:traveled;
-        panel.textContent=job.name+(route.walk?(cleaning?" · ручная расчистка, 3 человека":" · переезд на Газели, 3 человека"):" · снегоочиститель")+
+        panel.textContent=job.name+(route.walk?(cleaning?" · ручная расчистка, 3 человека":" · переезд на Газели, 3 человека"):job.role?" · "+(job.role.kind==="tipper"?(forward?"везёт снег на расчётную площадку приёма":"возвращается к месту погрузки"):job.role.task):" · снегоочиститель")+
           "\nОткуда: "+(forward?route.start:route.end)+"\nКуда: "+(forward?route.end:route.start)+
           "\nСейчас: "+job.marker.getLatLng().lat.toFixed(5)+", "+job.marker.getLatLng().lng.toFixed(5)+
           (cleaning?"\nОстановка «"+(forward?route.end:route.start)+"» · до выезда "+Math.ceil((half-elapsed)/60)+" мин":"\nОсталось "+Math.round(remaining)+" м · около "+Math.ceil(remaining/speed/60)+" мин");
@@ -67,7 +72,7 @@ function startShift(){
     byId("crew-scene").hidden=chosen==="" || !jobs[Number(chosen)].route.walk;
     tick();
   }
-  selector.onchange=selectTrip;selector.value=String(jobs.findIndex(job=>job.route.walk));selectTrip();setInterval(tick,2000);
+  selector.onchange=selectTrip;selector.value="";selectTrip();setInterval(tick,2000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});
   const mode=byId("weather-mode"),info=byId("weather-info"),load=byId("workload");
   let latest=null;

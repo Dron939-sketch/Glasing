@@ -3,8 +3,9 @@
 <main><section class="card"><h2>Техника, бригады и волонтёры</h2>
 <label>Ключ диспетчера<input id="key" type="password" autocomplete="off"></label>
 <label>Карточка<select id="record"><option value="">Новая карточка</option></select></label>
-<form id="unit"><label>Тип<select id="type"><option value="kamaz">КамАЗ с отвалом</option><option value="loader">Погрузчик</option><option value="brigade">Бригада</option><option value="volunteer">Волонтёр</option></select></label>
+<form id="unit"><label>Тип<select id="type"><option value="kamaz">КамАЗ с отвалом</option><option value="tipper">Самосвал</option><option value="brush">Трактор со щёткой</option><option value="spreader">Пескоразбрасыватель</option><option value="coordinator">Точка сбора волонтёров</option><option value="snow_site">Участок вывоза снега</option><option value="loader">Погрузчик</option><option value="brigade">Бригада</option><option value="volunteer">Волонтёр</option></select></label>
 <label>Публичное название или псевдоним<input id="name" required maxlength="80"></label>
+<label id="state-label" hidden>Состояние<select id="unit-state"></select></label><label>Информация для жителей<input id="unit-note" maxlength="240" placeholder="Например, время обработки или сколько людей нужно"></label>
 <label id="team-label">Назначенная бригада<select id="team"></select></label>
 <p>Укажите координаты участка работы на карте округа. Для волонтёра публикуется участок.</p>
 <details id="picker"><summary>Выбрать участок на карте</summary><iframe title="Выбор участка работы" loading="lazy" src="../atlas/?pick=1"></iframe></details><label>Широта<input id="lat" type="number" step="any" min="-90" max="90" required></label>

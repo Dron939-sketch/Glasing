@@ -6,6 +6,9 @@ let roster=[], initialFleetView=true;
 // Демо-набор: пока диспетчерская пуста, слои всё равно можно включить и
 // увидеть наложение. Позиции — расчётные, рядом с центром Коломны.
 const DEMO_UNITS=[
+  {id:"t1",kind:"brush",name:"Трактор со щёткой · тротуар",lat:55.0839,lon:38.7791,note:"Расчётный участок ручной и механизированной уборки"},
+  {id:"m1",kind:"coordinator",name:"Сбор у входа в Парк Мира",lat:55.0848,lon:38.7758,note:"Пример сбора · нужны 3 человека для расчистки подхода",state:"open"},
+  {id:"p1",kind:"snow_site",name:"Участок погрузки · улица Партизан",lat:55.088168,lon:38.802102,state:"loading",note:"Расчётный рейс самосвала №1"},
   {id:"d1",kind:"kamaz",name:"КамАЗ №1 · отвал",lat:55.0809,lon:38.7782,brigade:"b1"},
   {id:"d2",kind:"kamaz",name:"КамАЗ №2 · отвал",lat:55.0836,lon:38.7841,brigade:"b1"},
   {id:"d3",kind:"kamaz",name:"КамАЗ №3 · пескосоль",lat:55.0764,lon:38.7708,brigade:"b2"},
@@ -39,7 +42,8 @@ function crewPictures(cleaning){
 }
 function unitIcon(kind,id){
   if(kind==="brigade")return L.divIcon({className:"shift-icon",html:crewPictures(true),iconSize:[82,42],iconAnchor:[41,32]});
-  const pictures={kamaz:"kamaz",loader:"loading",gazelle:"gazelle",volunteer:id==="v2"?"volunteer-man":"volunteer"};
+  if(kind==="snow_site")return L.divIcon({className:"skip-pin",html:"❄",iconSize:[26,26],iconAnchor:[13,13]});
+  const pictures={tipper:"tipper",brush:"brush",spreader:"spreader",coordinator:"coordinator",kamaz:"kamaz",loader:"loading",gazelle:"gazelle",volunteer:id==="v2"?"volunteer-man":"volunteer"};
   if(Object.hasOwn(pictures,kind)){
     const width=kind==="loader"?78:54;
     return L.icon({className:"winter-unit",iconUrl:pictures[kind]+"-winter.webp",iconSize:[width,48],iconAnchor:[width/2,37]});
@@ -56,9 +60,11 @@ function renderRoster(items){
   let previous=-1,place=0,count=0;
   for(const item of roster){
     const kind=item.kind;
+    if(kind==="coordinator" && item.state!=="open")continue;
     const icon=unitIcon(kind,item.id);
     const card=document.createElement("div");
-    card.textContent=item.name;
+    const states={queued:"Ожидает вывоза",loading:"Идёт погрузка",complete:"Вывоз завершён · подтверждено диспетчером",open:"Сбор открыт"};
+    card.textContent=[item.name,states[item.state],item.note].filter(Boolean).join(" · ");
     if(kind==="volunteer"){
       count++;if(item.area!==previous){place=count;previous=item.area;}
       const detail=item.area?"№ "+place+" · "+item.area+" м² · работ: "+item.jobs:"0 м² · пока без места";
@@ -78,7 +84,7 @@ function renderRoster(items){
       continue;
     }
     const marker=L.marker([item.lat,item.lon],{icon,title:item.name}).bindPopup(card);
-    if(kind==="volunteer")marker.addTo(publicVolunteers);
+    if(kind==="volunteer" || kind==="coordinator")marker.addTo(publicVolunteers);
     else if(kind==="brigade")marker.addTo(publicBrigades);
     else if(kind==="camera")marker.addTo(camerasGroup);
     else marker.addTo(publicFleet);

@@ -40,6 +40,7 @@ def database():
                 id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL,
                 lat REAL NOT NULL, lon REAL NOT NULL, brigade TEXT REFERENCES units(id)
             );
+            CREATE TABLE IF NOT EXISTS unit_details (unit TEXT PRIMARY KEY REFERENCES units(id), state TEXT, note TEXT);
             CREATE TABLE IF NOT EXISTS jobs (
                 id TEXT PRIMARY KEY, volunteer TEXT NOT NULL REFERENCES units(id),
                 site TEXT NOT NULL, area INTEGER NOT NULL CHECK(area > 0)
@@ -52,11 +53,13 @@ def database():
 
 
 class Unit(BaseModel):
-    kind: Literal["kamaz", "loader", "brigade", "volunteer"]
+    kind: Literal["kamaz", "loader", "brigade", "volunteer", "tipper", "brush", "spreader", "coordinator", "snow_site"]
     name: str = Field(min_length=1, max_length=80, pattern=r"\S")
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
     brigade: UUID | None = None
+    state: Literal["open","closed","queued","loading","complete"] | None = None
+    note: str = Field(default="", max_length=240)
 
 
 class Work(BaseModel):
@@ -69,8 +72,8 @@ class Work(BaseModel):
 def register():
     with database() as db:
         rows = db.execute("""
-            SELECT u.*, COALESCE(SUM(j.area),0) area, COUNT(j.id) jobs
-            FROM units u LEFT JOIN jobs j ON j.volunteer=u.id GROUP BY u.id
+            SELECT u.*, d.state, d.note, COALESCE(SUM(j.area),0) area, COUNT(j.id) jobs
+            FROM units u LEFT JOIN unit_details d ON d.unit=u.id LEFT JOIN jobs j ON j.volunteer=u.id GROUP BY u.id
             ORDER BY area DESC, u.name, u.id
         """).fetchall()
     return {"items": [dict(row) for row in rows]}
@@ -80,11 +83,14 @@ def register():
 def save_unit(identity: UUID, unit: Unit):
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
+        statuses = {"snow_site": ("queued", "loading", "complete"), "coordinator": ("open", "closed")}
+        if unit.state not in statuses.get(unit.kind, (None,)):
+            raise HTTPException(422, "Выберите статус участка или сбора")
         old = db.execute("SELECT kind FROM units WHERE id=?", (str(identity),)).fetchone()
         if old and old["kind"] != unit.kind:
             raise HTTPException(409, "Тип зарегистрированного объекта закреплён")
         brigade = str(unit.brigade) if unit.brigade else None
-        if brigade and (unit.kind not in ("kamaz", "loader") or not db.execute(
+        if brigade and (unit.kind not in ("kamaz", "loader", "tipper", "brush", "spreader") or not db.execute(
             "SELECT 1 FROM units WHERE id=? AND kind='brigade'", (brigade,)
         ).fetchone()):
             raise HTTPException(422, "Выберите зарегистрированную бригаду")
@@ -92,6 +98,8 @@ def save_unit(identity: UUID, unit: Unit):
             ON CONFLICT(id) DO UPDATE SET name=excluded.name,lat=excluded.lat,
             lon=excluded.lon,brigade=excluded.brigade""",
             (str(identity), unit.kind, unit.name.strip(), unit.lat, unit.lon, brigade))
+        db.execute("INSERT OR REPLACE INTO unit_details(unit,state,note) VALUES (?,?,?)",
+                   (str(identity), unit.state, unit.note.strip()))
     return {"saved": True}
 
 
