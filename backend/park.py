@@ -143,11 +143,25 @@ def save_fleet(unit: FleetUnit):
 
 @router.delete("/api/admin/park/fleet/{identity}", dependencies=[Depends(authorize)])
 def delete_fleet(identity: str):
+    """Удаляем машину только без истории: иначе прошлые смены останутся в
+    аналитике безымянными и цифры разъедутся с реальностью."""
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
+        entries = db.execute("SELECT COUNT(*) FROM work_log WHERE unit=?", (identity,)).fetchone()[0]
+        if entries:
+            raise HTTPException(409, "У машины есть учтённые смены (" + str(entries) + "). Сначала удалите историю")
         if not db.execute("DELETE FROM fleet WHERE id=?", (identity,)).rowcount:
             raise HTTPException(404, "Машина не найдена")
     return {"deleted": True}
+
+
+@router.delete("/api/admin/park/work/{identity}", dependencies=[Depends(authorize)])
+def delete_work(identity: str):
+    """Убирает историю смен по одной единице — для ошибочно внесённых записей."""
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+        removed = db.execute("DELETE FROM work_log WHERE unit=?", (identity,)).rowcount
+    return {"deleted": removed}
 
 
 @router.post("/api/admin/park/brigade", dependencies=[Depends(authorize)])

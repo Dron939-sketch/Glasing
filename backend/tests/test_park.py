@@ -120,3 +120,23 @@ def test_closed_ticket_sets_closed_at():
         listed = api.get("/api/admin/tickets", headers=HEAD).json()
         item = next(row for row in listed["items"] if row["id"] == number)
         assert item.get("closed_at")
+
+
+def test_fleet_delete_guard():
+    """Машину с историей смен удалять нельзя — иначе аналитика поедет."""
+    with client() as api:
+        assert api.post("/api/admin/park/fleet", headers=HEAD, json={
+            "id": "D-1", "kind": "loader", "status": "ready",
+        }).status_code == 200
+        assert api.post("/api/admin/park/work", headers=HEAD, json={
+            "day": "2026-12-05", "shift": "day", "unit": "D-1", "km": 5.0,
+        }).status_code == 200
+
+        blocked = api.delete("/api/admin/park/fleet/D-1", headers=HEAD)
+        assert blocked.status_code == 409
+
+        cleared = api.delete("/api/admin/park/work/D-1", headers=HEAD)
+        assert cleared.status_code == 200
+        assert cleared.json()["deleted"] == 1
+
+        assert api.delete("/api/admin/park/fleet/D-1", headers=HEAD).status_code == 200
