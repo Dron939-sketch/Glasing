@@ -215,6 +215,8 @@ from dispatch import router as dispatch_router
 app.include_router(dispatch_router)
 from tickets import router as tickets_router
 app.include_router(tickets_router)
+from sites_service import router as sites_router
+app.include_router(sites_router)
 from visits import router as visits_router
 app.include_router(visits_router)
 

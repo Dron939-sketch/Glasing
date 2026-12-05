@@ -37,6 +37,17 @@ def database():
                 person TEXT PRIMARY KEY, visit INTEGER UNIQUE NOT NULL REFERENCES visits(id), image BLOB NOT NULL
             );
             CREATE TABLE IF NOT EXISTS ticket_addresses (ticket INTEGER PRIMARY KEY REFERENCES tickets(id), address TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS site_plans (
+                ticket INTEGER PRIMARY KEY REFERENCES tickets(id), team TEXT NOT NULL, due TEXT NOT NULL, reason TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS site_followers (
+                token TEXT PRIMARY KEY, ticket INTEGER NOT NULL REFERENCES tickets(id), email TEXT NOT NULL COLLATE NOCASE,
+                active INTEGER DEFAULT 0, confirms INTEGER DEFAULT 0, requested REAL DEFAULT 0, UNIQUE(ticket,email)
+            );
+            CREATE TABLE IF NOT EXISTS site_mail (
+                token TEXT NOT NULL REFERENCES site_followers(token) ON DELETE CASCADE, version INTEGER NOT NULL,
+                body TEXT NOT NULL, state TEXT DEFAULT 'pending', attempt REAL DEFAULT 0, PRIMARY KEY(token,version)
+            );
             CREATE TABLE IF NOT EXISTS visits (
                 id INTEGER PRIMARY KEY, secret TEXT UNIQUE NOT NULL, person TEXT NOT NULL, name TEXT NOT NULL,
                 site TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, state TEXT NOT NULL DEFAULT 'active',

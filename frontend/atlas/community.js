@@ -46,6 +46,7 @@ function editor(on){
   if(pin){pin.remove();pin=null;}
   byId("report").hidden=!on;byId("new").hidden=on;byId("save").disabled=true;
   byId("map").classList.toggle("target",on);byId("point").textContent="Выберите точку внутри округа.";
+  byId("near-sites").hidden=true;
   byId("pick-hint").hidden=!on;
   if(on)byId("pick-hint").textContent="Нажмите на участок, где нужна уборка.";
   if(on){selectLayer("reports",true);byId("map").scrollIntoView({block:"center"});}
@@ -92,6 +93,7 @@ byId("report").onsubmit=async e=>{
     if(!res.ok)throw Error(res.status===422?"Проверьте адрес почты и описание.":"Отправка не подтверждена. Попробуйте ещё раз.");
     const result=await res.json();history.replaceState(null,"","#ticket="+result.receipt);
     byId("notice").textContent="Заявка №"+result.id+" зарегистрирована. Сохраните личную ссылку.";
+    loadPublicSites();
     const point=L.circleMarker([data.lat,data.lon],{color:"#ad670a",radius:8}).bindTooltip("Заявка №"+result.id).addTo(markers);
     point.on("click",()=>showTicket(result.receipt));
     receipt=crypto.randomUUID();editor(false);byId("report").reset();await showTicket(result.receipt);
