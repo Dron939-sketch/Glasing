@@ -50,4 +50,4 @@
 .shift-mode.emergency{background:#fdecec;color:#b42318;border:1px solid #f2b8b5}
 .shift-mode.standard{background:#e6f4ee;color:#0a5f49;border:1px solid #b9e0d0}
 /* слои — одной прокручиваемой строкой, чтобы не закрывали карту */
-#layers{flex-wrap:nowrap;max-width:none;right:8px;overflow-x:auto}
+#layers{flex-wrap:nowrap;max-width:none;right:8px;overflow-x:auto}.leaflet-marker-icon.shift-icon{position:absolute}.crew-pictures{display:flex;align-items:flex-end;width:100%;height:100%}.shift-icon .crew-pictures img{flex:1 1 0;min-width:0;height:100%;object-fit:contain}

@@ -11,7 +11,7 @@ function startShift(){
     selector.add(new Option(name+(route.walk?" · 3 человека":""),String(index)));
     const color=route.walk?"#934caa":"#007c74";
     const path=L.polyline(coords,{color,weight:3,opacity:.52,dashArray:route.walk?"4 5":null}).addTo(fleetPreview);
-    const html='<img src="'+(route.walk?"gazelle.svg":"kamaz-winter.webp")+'" alt="">';
+    const html=route.walk?crewPictures(false):'<img src="kamaz-winter.webp" alt="">';
     const marker=L.marker(coords[0],{title:name,icon:L.divIcon({className:"shift-icon",html:html+"<b>"+(route.walk?"Б":"К")+route.number+"</b>",iconSize:[54,42],iconAnchor:[27,26]})}).addTo(fleetPreview);
     function choose(){selector.value=String(index);selectTrip();}
     path.on("click",choose);marker.on("click",choose);
@@ -38,7 +38,9 @@ function startShift(){
       if(cleaning)job.marker.setLatLng(route.platforms[forward?1:0]);else job.marker.setLatLng(position);
       if(route.walk && job.cleaning!==cleaning){
         const icon=job.marker.options.icon;
-        icon.options.html='<img src="'+(cleaning?"crew-winter.webp":"gazelle.svg")+'" alt=""><b>Б'+route.number+'</b>';
+        icon.options.html=crewPictures(cleaning)+'<b>Б'+route.number+'</b>';
+        icon.options.iconSize=[cleaning?82:54,42];
+        icon.options.iconAnchor=[cleaning?41:27,32];
         job.marker.setIcon(icon);job.cleaning=cleaning;
       }
       if(selector.value===String(i)){

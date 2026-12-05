@@ -34,12 +34,19 @@ const DEMO_UNITS=[
    back:"Вернёмся 7 декабря, 08:00–10:00"}
 ];
 
-function unitIcon(kind){
-  if(kind==="kamaz" || kind==="brigade")return L.icon({className:"winter-unit",iconUrl:kind==="kamaz"?"kamaz-winter.webp":"crew-winter.webp",iconSize:[54,42],iconAnchor:[27,26]});
-  if(kind==="gazelle")return L.icon({iconUrl:"gazelle.svg",iconSize:[42,26],iconAnchor:[21,20]});
+function crewPictures(cleaning){
+  return '<span class="crew-pictures"><img src="gazelle-winter.webp" alt="Газель">'+(cleaning?'<img src="crew-winter.webp" alt="Бригада с лопатами">':'')+'</span>';
+}
+function unitIcon(kind,id){
+  if(kind==="brigade")return L.divIcon({className:"shift-icon",html:crewPictures(true),iconSize:[82,42],iconAnchor:[41,32]});
+  const pictures={kamaz:"kamaz",loader:"loading",gazelle:"gazelle",volunteer:id==="v2"?"volunteer-man":"volunteer"};
+  if(Object.hasOwn(pictures,kind)){
+    const width=kind==="loader"?78:54;
+    return L.icon({className:"winter-unit",iconUrl:pictures[kind]+"-winter.webp",iconSize:[width,48],iconAnchor:[width/2,37]});
+  }
   if(kind==="camera")return L.divIcon({className:"dispatch-pin",html:"📷",iconSize:[30,30]});
   if(kind==="skip")return L.divIcon({className:"skip-pin",html:"!",iconSize:[26,26],iconAnchor:[13,13]});
-  return L.divIcon({className:"dispatch-pin",html:({loader:"🚜",volunteer:"🧤"})[kind]||"•",iconSize:[30,30]});
+  return L.divIcon({className:"dispatch-pin",html:"•",iconSize:[30,30]});
 }
 
 function renderRoster(items){
@@ -49,7 +56,7 @@ function renderRoster(items){
   let previous=-1,place=0,count=0;
   for(const item of roster){
     const kind=item.kind;
-    const icon=unitIcon(kind);
+    const icon=unitIcon(kind,item.id);
     const card=document.createElement("div");
     card.textContent=item.name;
     if(kind==="volunteer"){
