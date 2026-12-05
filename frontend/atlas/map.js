@@ -1,25 +1,24 @@
 "use strict";
 const geo=window.KOLOMNA_ATLAS;
-const map=L.map("map",{minZoom:8,maxZoom:18,zoomSnap:.25});
-// Спутниковая подложка: зимний город видно как на снимке — дома, дворы, дороги.
-// Свои векторные слои (дороги, реки, дома) рисуем поверх полупрозрачно, чтобы
-// не спорить с фотографией, а дополнять её.
+const map=L.map("map",{minZoom:8,maxZoom:20,zoomSnap:.25});
+// Спутниковая подложка: живой снимок города. Свои векторные слои (дороги,
+// реки, дома) рисуем поверх полупрозрачно, чтобы не спорить с фотографией.
 const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
-  maxZoom:18,attribution:'Спутник: Esri, Maxar, Earthstar Geographics',className:'winter-tiles'
+  maxZoom:19,attribution:'Спутник: Esri, Maxar, Earthstar Geographics',className:'winter-tiles'
 }).addTo(map);
 const labels=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',{
-  maxZoom:18,opacity:.9,attribution:'Подписи: CARTO, OpenStreetMap'
+  maxZoom:19,opacity:.9,attribution:'Подписи: CARTO, OpenStreetMap'
 }).addTo(map);
-const edge=L.geoJSON(geo.boundary,{style:{weight:2.5,color:"#e8f4ff",dashArray:"6 4",fill:false,opacity:.9},interactive:false}).addTo(map);
+const edge=L.geoJSON(geo.boundary,{style:{weight:2,color:"#168477",dashArray:"5 4",fill:false},interactive:false}).addTo(map);
 const bounds=edge.getBounds();
 function whole(){map.fitBounds(bounds,{padding:[10,10]});}
-whole();map.setMaxBounds(bounds.pad(.5));
+map.zoomControl.setPosition("bottomright");whole();map.setMaxBounds(bounds.pad(.5));
 map.attributionControl.setPrefix(false);
 map.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · ODbL');
-const buckets=new Map(),cell=8192;
+const buckets=new Map(),cell=1024;
 function bucket(x,y){return x+","+y;}
 function minZoom(group,type){
-  if(group==="buildings")return 15;
+  if(group==="buildings")return 14;
   if(group==="water")return type==="stream"?13:9;
   if(/^(trunk|motorway|primary)/.test(type))return 8;
   if(/^(secondary|tertiary)/.test(type))return 10;
@@ -40,27 +39,35 @@ for(const group of ["water","roads","buildings"]){
   }
 }
 const DistrictLayer=L.GridLayer.extend({createTile(coords){
-  const tile=document.createElement("canvas"),ratio=Math.min(devicePixelRatio||1,2);
+  const tile=document.createElement("canvas"),ratio=Math.min(devicePixelRatio||1,4);
   tile.width=tile.height=256*ratio;
   const ctx=tile.getContext("2d");ctx.scale(ratio,ratio);ctx.lineJoin=ctx.lineCap="round";
   const unit=2**(16-coords.z),left=coords.x*256*unit,top=coords.y*256*unit,right=left+256*unit,bottom=top+256*unit;
+  winterGround(ctx);winterLandscape(ctx,left,top,unit,coords.z);
+  const pad=50*unit;
   const found=new Set();
-  for(let x=Math.floor(left/cell);x<=Math.floor(right/cell);x++)for(let y=Math.floor(top/cell);y<=Math.floor(bottom/cell);y++){
-    for(const f of buckets.get(bucket(x,y))||[])if(f.z<=coords.z&&f.xmax>=left&&f.xmin<=right&&f.ymax>=top&&f.ymin<=bottom)found.add(f);
+  for(let x=Math.floor((left-pad)/cell);x<=Math.floor((right+pad)/cell);x++)for(let y=Math.floor((top-pad)/cell);y<=Math.floor((bottom+pad)/cell);y++){
+    for(const f of buckets.get(bucket(x,y))||[])if(f.z<=coords.z&&f.xmax>=left-pad&&f.xmin<=right+pad&&f.ymax>=top-pad&&f.ymin<=bottom+pad)found.add(f);
   }
   const labels=[];
+  const houses=[];
   for(const f of found){
+    if(f.group==="buildings"){houses.push(f);continue;}
     const p=f.points;ctx.beginPath();ctx.moveTo((p[0]-left)/unit,(p[1]-top)/unit);
     for(let i=2;i<p.length;i+=2)ctx.lineTo((p[i]-left)/unit,(p[i+1]-top)/unit);
-    if(f.group==="buildings"){ctx.fillStyle="#d1c7bb";ctx.fill();continue;}
-    ctx.strokeStyle=f.group==="water"?"#79b8cf":f.z<=10?"#d39950":f.z===12?"#a8a28f":"#b9b8a9";
-    ctx.lineWidth=f.group==="water"?(f.type==="river"?3:1.2):f.z<=10?2.3:1.35;ctx.stroke();
+    ctx.strokeStyle=f.group==="water"?"#98c3d4":f.z<=10?"#a3b3c3":f.z===12?"#bdc8d3":"#d3dae2";
+    ctx.lineWidth=f.group==="water"?(f.type==="river"?3:1.2):coords.z>=15?(f.z<=12?7:3.5)*Math.min(5,Math.max(1,1/unit)):f.z<=10?2.3:1.35;ctx.stroke();
+    if(f.group==="roads" && coords.z>=15){
+      ctx.strokeStyle=f.z<=12?"#d0d8df":"#edf1f4";ctx.lineWidth=(f.z<=12?4:2)*Math.min(5,Math.max(1,1/unit));ctx.stroke();
+    }
     if(coords.z>=15&&f.group==="roads"&&f.name&&labels.length<4){
       const i=2*Math.floor(p.length/4),x=(p[i]-left)/unit,y=(p[i+1]-top)/unit;
       if(x>65&&x<191&&y>16&&y<240&&!labels.some(l=>Math.abs(l.y-y)<25||l.name===f.name))labels.push({x,y,name:f.name});
     }
   }
-  ctx.font="11px Segoe UI, sans-serif";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#f2f2e7";ctx.fillStyle="#435356";
+  houses.sort((a,b)=>a.ymax-b.ymax || a.xmin-b.xmin);
+  for(const house of houses)drawWinterHouse(ctx,house,left,top,unit);
+  ctx.font="11px Segoe UI, sans-serif";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#f5f8fc";ctx.fillStyle="#435356";
   for(const l of labels){ctx.strokeText(l.name,l.x,l.y);ctx.fillText(l.name,l.x,l.y);}
   return tile;
 }});

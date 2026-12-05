@@ -246,33 +246,14 @@
 
   // ---------- жалоба ----------
   function openReport() {
-    $('reportModal').hidden = false;
-    $('reportText').focus();
+    location.href = "/atlas/?report=1";
   }
   function closeReport() {
     $('reportModal').hidden = true;
     $('reportText').value = '';
   }
   function sendReport() {
-    var text = $('reportText').value.trim();
-    if (!text) { alert('Опишите проблему'); return; }
-    var payload = {
-      street: selectedStreet ? selectedStreet.name : null,
-      text: text,
-      lat: selectedStreet ? selectedStreet.coords[0][0] : null,
-      lon: selectedStreet ? selectedStreet.coords[0][1] : null
-    };
-    if (data.mode === 'demo') {
-      alert('Демо: жалоба отправлена, номер 24');
-      closeReport();
-      return;
-    }
-    fetch(API + '/report', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then(function (r) { return r.json(); })
-      .then(function (resp) { alert('Жалоба принята, номер ' + (resp.id || '—')); closeReport(); })
-      .catch(function () { alert('Не удалось отправить. Попробуйте позже.'); });
+    location.href = "/atlas/?report=1";
   }
 
   // ---------- загрузка ----------
@@ -290,7 +271,7 @@
   function boot(d) {
     data = d;
     $('cityName').textContent = d.city || 'Коломна';
-    $('modeBadge').textContent = d.mode === 'live' ? 'Онлайн' : 'Демо';
+    $('modeBadge').textContent = d.mode === 'live' ? 'Онлайн' : 'Пример смены';
     draw(d);
     startMotion();
     // тревога по морозу: показываем предупреждение, если мороз крепкий
