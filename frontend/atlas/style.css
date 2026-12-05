@@ -116,21 +116,6 @@
 @media(min-width:560px){.map-actions{grid-template-columns:repeat(4,1fr)}}
 #map.night-view{background:#28384d}#map.night-view .leaflet-tooltip{background:#263447;color:#eef4ff;border-color:#63758a}#map.night-view .leaflet-tooltip-top:before{border-top-color:#63758a}#map.night-view .leaflet-overlay-pane path.leaflet-interactive{filter:brightness(1.46) saturate(.88)}#map.night-view .winter-unit,#map.night-view .shift-icon img{filter:drop-shadow(0 1px 2px #091424)}
 
-/* ---------- статус маршрутов смены ---------- */
-#route-status{list-style:none;padding:0;margin:8px 0}
-.route-row{display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:8px;
-  padding:7px 9px;border:1px solid #e0e8ef;border-radius:9px;margin:4px 0;cursor:pointer;background:#fbfdfe}
-.route-row:hover{background:#f0f6fa}
-.route-row.active{border-color:#7fb2d4;background:#eef5fa}
-.route-dot{width:10px;height:10px;border-radius:50%;background:#c2ced9}
-.route-dot.working{background:#0a7d5f}
-.route-dot.cleaning{background:#f0a23a}
-.route-dot.waiting{background:#b9c6d2}
-.route-label{font-size:13.5px;color:#22384d;overflow-wrap:anywhere}
-.route-state{font-size:12.5px;font-weight:700;color:#5a6f82;white-space:nowrap}
-.route-row:has(.route-dot.working) .route-state{color:#0a7d5f}
-.route-row:has(.route-dot.cleaning) .route-state{color:#a8700f}
-@media(max-width:440px){.route-label{font-size:12.5px}.route-state{font-size:11.5px}}
 #legend-open{position:absolute;top:10px;left:10px;z-index:450;border:0;background:#fff;color:#234255;font-weight:700;box-shadow:0 2px 8px #102d4933}.picking #legend-open{display:none}
 #legend{border:0;border-radius:16px;padding:20px;width:min(440px,92vw);max-height:85svh;overflow:auto;color:#20394c}#legend::backdrop{background:#14263988}#legend h2{margin:0 0 12px}#legend label,#legend details{margin:12px 0}
 #layer-options{display:grid;grid-template-columns:1fr 1fr;gap:6px}#layer-options button{display:flex;align-items:center;gap:6px;text-align:left;padding:7px;min-width:0}#layer-options button[aria-pressed=true]{color:#104b48;background:#e5f4ef;border-color:#378277}#layer-options button[aria-pressed=true] strong:after{content:" ✓"}#layer-options img,.layer-symbol{width:32px;height:32px;object-fit:contain;flex:none}.layer-symbol{display:grid;place-items:center;font-weight:bold}.layer-symbol.reports{color:#a06616}.layer-symbol.skips{color:#b14337}#layer-options small{display:block;font-size:12px}.resident #site-status,#place-work strong{font-weight:700;font-size:17px;color:#173e52}.resident #search #geo{white-space:nowrap;padding-inline:8px}@media(max-width:390px){#layer-options button{font-size:14px}#layer-options img,.layer-symbol{width:24px}}
@@ -140,3 +125,9 @@
 /* ---------- маршрут рядом с выбранной точкой ---------- */
 .place-route{margin:8px 0;padding:9px 11px;border-radius:9px;background:#eef5fa;color:#1f415c;
   font-size:13.5px;font-weight:600;line-height:1.35}
+.civic-menu button[aria-current=page]{box-shadow:inset 0 -3px #007a70;color:#055c56;background:#e6f2ef}
+body:is([data-section=sites],[data-section=ranking]) main{display:block}
+body:is([data-section=sites],[data-section=ranking]) .atlas,
+body:is([data-section=sites],[data-section=ranking]) .card>:not(#site-list):not(#leaders){display:none}
+#site-list[hidden],#leaders[hidden]{display:none}
+body[data-section=ranking] #leaders{margin:0;border:0;padding:0}

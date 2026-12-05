@@ -108,7 +108,7 @@ function renderRoster(items,source){
     const rank=volunteerRank(person.area);
     const row=document.createElement("li");
     const entry=button("",()=>{
-      map.setView([person.lat,person.lon],16);
+      navigateSection("map");selectLayer("volunteers",true);map.setView([person.lat,person.lon],16);
       map.eachLayer(layer=>{if(layer.options?.registryId===person.id)layer.openPopup();});
       byId("map").scrollIntoView({block:"center"});
     });

@@ -143,7 +143,7 @@ function refreshLayers(){
   const parts=Object.keys(LAYER_NOTE).filter(n=>shownLayers.has(n)).map(n=>LAYER_NOTE[n]);
   byId("layer-note").textContent=parts.length?parts.join(" · "):"Все слои выключены — включите нужный";
   byId("shift-panel").hidden=!shownLayers.has("fleet");
-  byId("leaders").hidden=!shownLayers.has("volunteers");
+
 }
 function selectLayer(name,on){
   if(!LAYERS[name])return;

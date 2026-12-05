@@ -26,7 +26,7 @@ function openSubscription(site){
   selectedSite=site.id;fillSiteCard(site);byId("site-feedback").textContent="";
   byId("site-follow").reset();byId("site-card").showModal();
 }
-function openSite(site){selectPlace({title:site.street,kind:"Участок №"+site.id,lat:site.lat,lon:site.lon,siteId:site.id});}
+function openSite(site){if(document.body.dataset.section!=="map")navigateSection("map");selectPlace({title:site.street,kind:"Участок №"+site.id,lat:site.lat,lon:site.lon,siteId:site.id});}
 function nearbySites(){
   const box=byId("near-sites");box.replaceChildren();box.hidden=true;
   if(!placing||!draft)return;

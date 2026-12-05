@@ -38,14 +38,32 @@ for(const step of VOLUNTEER_RANKS){
   img.src=step.icon;img.alt="";img.loading="lazy";li.append(img,step.title+" · от "+step.min.toLocaleString("ru")+" м²");
   byId("rank-steps").append(li);
 }
-byId("nav-map").onclick=()=>byId("query").focus();
-byId("nav-sites").onclick=()=>{
-  const list=byId("site-list");list.open=true;list.querySelector("summary").focus();list.scrollIntoView({block:"start"});
-};
-byId("nav-ranking").onclick=()=>{
-  selectLayer("volunteers",true);
-  const heading=byId("leaders").querySelector("h2");heading.tabIndex=-1;heading.focus();heading.scrollIntoView({block:"start"});
-};
+function displaySection(name, focus=false){
+  document.body.dataset.section=name;
+  byId("site-list").hidden=name!=="sites";
+  byId("leaders").hidden=name!=="ranking";
+  for(const id of ["map","sites","ranking"]){
+    const button=byId("nav-"+id);
+    if(name===id)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
+  }
+  if(name==="map")map.invalidateSize({pan:false});
+  if(focus){
+    const target=name==="map"?byId("map"):byId(name==="sites"?"site-list":"leaders").querySelector("h2");
+    target.focus({preventScroll:true});
+    document.querySelector(".civic-menu").scrollIntoView({block:"start"});
+  }
+}
+function sectionFromURL(){
+  const name=location.hash.slice(1);
+  displaySection(["sites","ranking"].includes(name)?name:"map");
+}
+function navigateSection(name){
+  if(document.body.dataset.section!==name)history.pushState(null,"","#"+name);
+  displaySection(name,true);
+}
+for(const name of ["map","sites","ranking"])byId("nav-"+name).onclick=()=>navigateSection(name);
+window.addEventListener("hashchange",sectionFromURL);
+sectionFromURL();
 
 const volunteerDialog=byId("vol-dialog");
 let volunteerPicking=false, volunteerPoint=null;
