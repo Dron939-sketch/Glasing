@@ -95,3 +95,40 @@ body {
 .winter-tiles {
   filter: grayscale(.45) brightness(1.14) contrast(.9) saturate(.5) hue-rotate(-6deg);
 }
+/* ---------- план против факта ---------- */
+.fact-box { margin: 8px 0; padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+.fact-ok   { background: #e6f4ee; color: #0a5f49; }
+.fact-bad  { background: #fdecec; color: #b42318; }
+.fact-wait { background: #eef4fb; color: #3a5d85; }
+
+/* ---------- спасибо бригаде ---------- */
+.thanks {
+  width: 100%; margin: 6px 0 10px; padding: 12px; border-radius: 14px;
+  border: 1.5px solid #0a7d5f; background: #fff; color: #0a7d5f;
+  font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.thanks.done { background: #0a7d5f; color: #fff; border-color: #0a7d5f; }
+
+/* ---------- адрес ---------- */
+.find { display: flex; gap: 8px; padding: 0 14px 10px; }
+.find input {
+  flex: 1; min-width: 0; border: none; border-radius: 14px; padding: 12px 14px;
+  font-size: 15px; background: #1a2b3d; color: #fff; outline: none;
+}
+.find input::placeholder { color: #7d93a8; }
+.find button {
+  border: none; border-radius: 14px; padding: 0 18px; background: #6ee7b7;
+  color: #06281c; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+
+/* ---------- тревога по морозу ---------- */
+.alert { margin: 0 14px 10px; padding: 10px 14px; border-radius: 12px;
+  background: #fff3d6; border: 1px solid #f0c775; color: #6b4a00; font-size: 13.5px; font-weight: 600; }
+
+/* ---------- пропущенный двор на карте ---------- */
+.missed-pin {
+  width: 26px; height: 26px; border-radius: 50%; background: #e5484d;
+  border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 900; font-size: 15px; line-height: 1;
+}

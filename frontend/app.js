@@ -145,6 +145,22 @@
       }
       $('brigText').textContent = 'Заняты ' + data.brigades.busy + ' из ' + data.brigades.total + ' бригад';
     }
+
+    // пропущенные дворы: план был, факта нет — красная точка «!».
+    // Это не жалоба, а факт: обещали и не пришли.
+    (data.streets || []).forEach(function (st) {
+      if (!st.plan) return;
+      var hit = (st.history || []).find(function (h) { return h.date === st.plan.date && !h.done; });
+      if (hit) {
+        L.marker(st.coords[0], {
+          icon: L.divIcon({
+            className: '',
+            html: '<div class="missed-pin">!</div>',
+            iconSize: [26, 26], iconAnchor: [13, 13]
+          })
+        }).bindTooltip('Пропущено: ' + st.name, { direction: 'top' }).addTo(layers.plan);
+      }
+    });
   }
 
   // ---------- движение (демо) ----------
@@ -188,7 +204,34 @@
     }
 
     var hist = st.history || [];
+
+    // План против факта: обещали и не сделали — это видно, а не забыто.
+    // Ищем в истории запись за дату плана; если её нет — план ещё не наступил.
+    var planDate = st.plan ? st.plan.date : null;
+    var factToday = planDate ? hist.find(function (h) { return h.date === planDate; }) : null;
+    if ($('factBox')) {
+      if (st.plan && factToday) {
+        $('factBox').hidden = false;
+        $('factText').textContent = factToday.done
+          ? 'Убрано ' + factToday.time + ', бригада ' + factToday.brigade + ' — по плану'
+          : 'Пропущено: ' + (factToday.note || 'не убрано') + ' — обещали ' + st.plan.from + '–' + st.plan.to;
+        $('factText').className = factToday.done ? 'fact-ok' : 'fact-bad';
+      } else if (st.plan && !factToday && st.plan.status === 'planned') {
+        $('factBox').hidden = false;
+        $('factText').textContent = 'Ещё не наступило: ждём ' + st.plan.from + '–' + st.plan.to;
+        $('factText').className = 'fact-wait';
+      } else {
+        $('factBox').hidden = true;
+      }
+    }
+
     $('history').hidden = hist.length === 0;
+    $('thanksBtn').hidden = hist.length === 0;
+    if (hist.length && hist[0].done) {
+      $('thanksBtn').hidden = false;
+      $('thanksBtn').classList.toggle('done', !!thanked[st.name]);
+      $('thanksBtn').textContent = thanked[st.name] ? 'Спасибо сказано' : 'Спасибо бригаде';
+    }
     $('historyList').innerHTML = hist.map(function (h) {
       return '<li' + (h.done ? '' : ' class="missed"') + '>' +
         '<span class="h-date">' + esc(h.date) + ' · ' + esc(h.time) + '</span>' +
@@ -247,12 +290,51 @@
     $('modeBadge').textContent = d.mode === 'live' ? 'Онлайн' : 'Демо';
     draw(d);
     startMotion();
+    // тревога по морозу: показываем предупреждение, если мороз крепкий
+    if ($('frostAlert')) {
+      $('frostAlert').hidden = !(d.weather && d.weather.temp <= -25);
+      if (d.weather && d.weather.temp <= -25) {
+        $('frostAlert').textContent = 'Мороз ' + d.weather.temp + '°C: где посыпали, где нет — на карте другим цветом.';
+      }
+    }
+  }
+
+  // ---------- адрес: «когда уберут мой двор» ----------
+  function findAddress() {
+    var q = ($('findAddr').value || '').trim().toLowerCase().replace('ё', 'е');
+    if (!q) return;
+    var found = (data.streets || []).find(function (s) {
+      return s.name.toLowerCase().replace('ё', 'е').indexOf(q) !== -1;
+    });
+    if (!found) {
+      alert('Такой улицы нет в плане. Проверьте название или сообщите о проблеме.');
+      return;
+    }
+    map.setView(found.coords[0], 16);
+    selectStreet(found);
+  }
+
+  // ---------- спасибо бригаде ----------
+  var thanked = {};
+  function toggleThanks() {
+    if (!selectedStreet) return;
+    var key = selectedStreet.name;
+    thanked[key] = !thanked[key];
+    var btn = $('thanksBtn');
+    btn.classList.toggle('done', !!thanked[key]);
+    btn.textContent = thanked[key] ? 'Спасибо сказано' : 'Спасибо бригаде';
   }
 
   // ---------- события ----------
   document.addEventListener('DOMContentLoaded', function () {
     initMap();
     load();
+
+    $('findBtn').addEventListener('click', findAddress);
+    $('findAddr').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') findAddress();
+    });
+    $('thanksBtn').addEventListener('click', toggleThanks);
 
     document.querySelectorAll('.tab').forEach(function (t) {
       t.addEventListener('click', function () {
