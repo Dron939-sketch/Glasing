@@ -69,7 +69,10 @@ function startShift(){
     const bounds=chosen===""?area:jobs[Number(chosen)].path.getBounds();
     map.fitBounds(bounds,{padding:[40,55],maxZoom:17,animate:false});
     panel.textContent=chosen===""?"Выберите машину или бригаду, чтобы увидеть направление, положение и время до конца участка.":"";
-    byId("crew-scene").hidden=chosen==="" || !jobs[Number(chosen)].route.walk;
+    const scene=byId("crew-scene"),showScene=chosen!==""&&jobs[Number(chosen)].route.walk;
+    // фотографию бригады грузим в момент показа: 168 КБ впустую не качаем
+    if(showScene && !scene.getAttribute("src") && scene.dataset.src)scene.src=scene.dataset.src;
+    scene.hidden=!showScene;
     tick();
   }
   selector.onchange=selectTrip;selector.value="";selectTrip();setInterval(tick,2000);

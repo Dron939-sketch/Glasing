@@ -12,3 +12,7 @@ NUL
 # сжатые копии статики создаются при сборке
 frontend/**/*.gz
 frontend/atlas/geography.slim.js
+
+# артефакты сборки фронтенда
+frontend/atlas/all.js
+frontend/atlas/all.css
