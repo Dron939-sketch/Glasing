@@ -25,3 +25,16 @@
 #report input,#report textarea{width:100%;font:inherit}#report textarea{min-height:5em}#ticket-result>*{display:block;margin:8px 0}
 #shift-panel{border-bottom:1px solid #d5e0dc;margin-bottom:16px;padding-bottom:12px}#shift-panel label{margin-top:10px}#shift-panel p{font-size:14px;margin:6px 0}#shift-trip{white-space:pre-line}.shift-icon{position:relative;text-align:center;font-size:22px}.shift-icon img{width:38px;height:28px}.shift-icon b{position:absolute;right:-7px;bottom:-4px;border-radius:8px;background:#173546;color:white;padding:1px 4px;font:600 10px/14px sans-serif}
 #crew-scene{width:100%;display:block;border-radius:12px;margin-top:12px}#crew-scene[hidden]{display:none}
+
+/* ---------- слои: наложение, а не переключение ---------- */
+#layers{gap:6px;overflow-x:auto;scrollbar-width:none;padding-right:4px}
+#layers::-webkit-scrollbar{display:none}
+#layers button{display:flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto}
+#layers button i{width:9px;height:9px;border-radius:50%;display:block;flex:0 0 auto;opacity:.75}
+#layers button[aria-pressed=true] i{opacity:1;box-shadow:0 0 0 2px #fff}
+.dot-fleet{background:#e5484d}
+.dot-brigades{background:#f0a23a}
+.dot-volunteers{background:#3a86ff}
+.dot-cameras{background:#7b61ff}
+.dot-reports{background:#0a7d5f}
+@media(max-width:440px){#layers button{font-size:11.5px;padding:7px 9px;gap:5px}#layers button i{width:8px;height:8px}}

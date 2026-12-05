@@ -46,7 +46,7 @@ function editor(on){
   if(pin){pin.remove();pin=null;}
   byId("report").hidden=!on;byId("new").hidden=on;byId("save").disabled=true;
   byId("map").classList.toggle("target",on);byId("point").textContent="Выберите точку внутри округа.";
-  if(on){selectLayer("reports");byId("map").scrollIntoView({block:"center"});}
+  if(on){selectLayer("reports",true);byId("map").scrollIntoView({block:"center"});}
 }
 byId("new").onclick=()=>editor(true);byId("cancel").onclick=()=>editor(false);
 map.on("click",e=>{
@@ -93,17 +93,52 @@ byId("report").onsubmit=async e=>{
 };
 renderReports();
 
-const fleetPreview=L.layerGroup();
-function selectLayer(layer){
-  for(const btn of document.querySelectorAll("#layers button"))btn.setAttribute("aria-pressed",String(btn.dataset.layer===layer));
-  if(layer==="fleet")fleetPreview.addTo(map);else fleetPreview.remove();
-  if(layer==="reports")markers.addTo(map);else markers.remove();
-  const notes={fleet:"Расчётные позиции 24/7",reports:"Обращения на этом устройстве",volunteers:"Участки работы волонтёров",cameras:"Онлайн-камеры пока не подключены"};
-  byId("layer-note").textContent=notes[layer];
-  if(typeof setDispatchView==="function")setDispatchView(layer);
+// ---------- слои карты: наложение, а не переключение ----------
+// Каждый слой включается независимо: технику, бригады, волонтёров, камеры и
+// обращения можно смотреть одновременно и сравнивать.
+const fleetPreview=L.layerGroup();      // маршруты смены и машины (shift.js)
+const publicFleet=L.layerGroup();       // КамАЗы и погрузчики из диспетчерской
+const publicBrigades=L.layerGroup();    // бригады ручной уборки
+const publicVolunteers=L.layerGroup();  // волонтёры
+const camerasGroup=L.layerGroup();      // камеры у остановок
+const LAYERS={
+  fleet:[fleetPreview,publicFleet],
+  brigades:[publicBrigades],
+  volunteers:[publicVolunteers],
+  cameras:[camerasGroup],
+  reports:[markers]
+};
+const LAYER_NOTE={
+  fleet:"Техника: КамАЗы с отвалом и погрузчики",
+  brigades:"Бригады ручной уборки",
+  volunteers:"Волонтёры: участок и подтверждённая площадь",
+  cameras:"Камеры у остановок — пока не подключены",
+  reports:"Обращения жителей"
+};
+const shownLayers=new Set(["fleet"]);
+
+function refreshLayers(){
+  for(const name in LAYERS){
+    const on=shownLayers.has(name);
+    for(const group of LAYERS[name]){
+      if(on){if(!map.hasLayer(group))group.addTo(map);}else group.remove();
+    }
+    const btn=document.querySelector('#layers button[data-layer="'+name+'"]');
+    if(btn)btn.setAttribute("aria-pressed",String(on));
+  }
+  const parts=Object.keys(LAYER_NOTE).filter(n=>shownLayers.has(n)).map(n=>LAYER_NOTE[n]);
+  byId("layer-note").textContent=parts.length?parts.join(" · "):"Все слои выключены — включите нужный";
+  byId("shift-panel").hidden=!shownLayers.has("fleet");
+  byId("leaders").hidden=!shownLayers.has("volunteers");
+}
+function selectLayer(name,on){
+  if(!LAYERS[name])return;
+  const want=on===undefined?!shownLayers.has(name):!!on;
+  if(want)shownLayers.add(name);else shownLayers.delete(name);
+  refreshLayers();
 }
 for(const btn of document.querySelectorAll("#layers button"))btn.onclick=()=>selectLayer(btn.dataset.layer);
-selectLayer("fleet");
+refreshLayers();
 
 
 if(new URLSearchParams(location.search).has("report"))editor(true);

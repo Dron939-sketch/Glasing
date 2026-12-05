@@ -5,9 +5,11 @@
 <body><header><div><h1>Уборка рядом</h1><p>Городской округ Коломна</p></div><a href="../demo/index.html">Остановка «У школы» ↗</a></header>
 <main><section class="atlas"><form id="search"><input list="names" id="query" aria-label="Населённый пункт" placeholder="Найти населённый пункт" required><datalist id="names"></datalist><button>Найти</button></form>
 <div class="map-frame"><nav id="layers" aria-label="Слои карты">
-<button type="button" data-layer="fleet" aria-pressed="true">Техника</button>
-<button type="button" data-layer="reports" aria-pressed="false">Обращения</button>
-<button type="button" data-layer="cameras" aria-pressed="false">Камеры</button><button type="button" data-layer="volunteers" aria-pressed="false">Волонтёры</button></nav>
+<button type="button" data-layer="fleet" aria-pressed="true"><i class="dot-fleet"></i>Техника</button>
+<button type="button" data-layer="brigades" aria-pressed="false"><i class="dot-brigades"></i>Бригады</button>
+<button type="button" data-layer="volunteers" aria-pressed="false"><i class="dot-volunteers"></i>Волонтёры</button>
+<button type="button" data-layer="cameras" aria-pressed="false"><i class="dot-cameras"></i>Камеры</button>
+<button type="button" data-layer="reports" aria-pressed="false"><i class="dot-reports"></i>Обращения</button></nav>
 <div id="map" aria-label="Карта дорог, домов, рек и населённых пунктов округа"></div>
 <div class="map-caption" id="layer-note" role="status"></div></div>
 <div class="scope"><select id="background" aria-label="Фон карты"><option value="winter">Зимняя карта</option><option value="satellite">Спутник</option></select><button id="whole">Весь округ</button><button id="city">Коломна</button><button id="ozery">Озёры</button></div></section>
