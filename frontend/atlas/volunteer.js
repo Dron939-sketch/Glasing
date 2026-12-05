@@ -16,6 +16,7 @@ async function volunteerStatus(){
   const labels={active:"Уборка начата",pending:"Отчёт у диспетчера",revise:"Нужно уточнение",approved:"Уборка подтверждена"};
   byId("vol-stage").textContent=[r.site,labels[r.state],r.area?r.area+" м²":"",r.note].filter(Boolean).join(" · ");
   byId("vol-proof").hidden=!["active","revise"].includes(r.state);
+  byId("vol-hide").hidden=!r.publish_portrait;
   byId("vol-next").hidden=r.state!=="approved";
   byId("vol-link").href="#visit="+visit;
 }
@@ -61,9 +62,16 @@ byId("vol-proof").onsubmit=async e=>{
   try{
     const portrait=await photoData(byId("vol-portrait").files[0]);
     const territory=await photoData(byId("vol-territory").files[0]);
-    await visitRequest("/proof",{portrait,territory,area:Number(byId("vol-area").value)});
+    await visitRequest("/proof",{portrait,territory,publish_portrait:byId("vol-public").checked,area:Number(byId("vol-area").value)});
     byId("vol-proof").reset();await volunteerStatus();volMessage("Отчёт отправлен. Результат будет доступен по личной ссылке.");
   }catch(err){volMessage(err.message||"Не удалось прочитать снимок.");}finally{submit.disabled=false;}
+};
+byId("vol-hide").onclick=async()=>{
+  try{
+    const r=await fetch("/api/volunteer/"+encodeURIComponent(visit)+"/portrait",{method:"DELETE"});
+    if(!r.ok)throw Error("Не удалось отозвать разрешение. Попробуйте ещё раз.");
+    await volunteerStatus();volMessage("Разрешение отозвано. Портрет снят с публикации.");loadRoster();
+  }catch(err){volMessage(err.message);}
 };
 byId("vol-refresh").onclick=openVolunteer;
 byId("vol-next").onclick=()=>{

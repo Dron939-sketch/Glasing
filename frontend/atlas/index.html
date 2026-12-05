@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Карта округа · Уборка рядом</title>
-<link rel="stylesheet" href="all.css?v=volunteer1">
-<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=volunteer1"></script></head>
+<link rel="stylesheet" href="all.css?v=volunteer2">
+<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=volunteer2"></script></head>
 <body><header><div><h1>Уборка рядом</h1><p>Городской округ Коломна</p></div><a href="../demo/index.html">Остановка «У школы» ↗</a></header>
 <main><section class="atlas"><form id="search"><input list="names" id="query" aria-label="Населённый пункт" placeholder="Найти населённый пункт" required><datalist id="names"></datalist><button>Найти</button></form>
 <div class="map-actions"><button id="new" class="primary">Сообщить о проблеме</button><button id="vol-open">Я волонтёр</button></div><p id="pick-hint" hidden role="status"></p><div class="map-frame"><nav id="layers" aria-label="Слои карты">
@@ -28,9 +28,9 @@
 <label>Название участка<input id="vol-site" maxlength="120" minlength="2" required placeholder="Например, тротуар у входа в парк"></label>
 <label>Публичный псевдоним<input id="vol-name" maxlength="60" required></label><button class="primary" id="vol-begin" disabled>Начать уборку</button></form>
 <div id="vol-progress" hidden><p id="vol-stage"></p><a id="vol-link">Личная ссылка на эту работу</a>
-<form id="vol-proof"><p>Фотографии видит только диспетчер. После проверки снимки удаляются. На карте появятся ваш псевдоним, участок и подтверждённая площадь.</p>
+<form id="vol-proof"><p>Диспетчер увидит оба снимка. После проверки оригиналы удаляются. На карте появятся ваш псевдоним, участок и подтверждённая площадь.</p>
 <label>Ваше фото на месте уборки<input id="vol-portrait" type="file" accept="image/jpeg,image/png,image/webp" required></label>
 <label>Фото очищенной территории<input id="vol-territory" type="file" accept="image/jpeg,image/png,image/webp" required></label>
-<label>Очищенная площадь, м²<input id="vol-area" type="number" min="1" max="1000000" step="1" required></label><button class="primary">Отправить на проверку</button></form>
-<button id="vol-refresh">Обновить статус</button><button id="vol-next" hidden>Начать другую работу</button></div>
+<label><input id="vol-public" type="checkbox"> Разрешаю после подтверждения показать небольшую копию моего фото на карте рядом с псевдонимом. Разрешение можно отозвать по личной ссылке.</label><label>Очищенная площадь, м²<input id="vol-area" type="number" min="1" max="1000000" step="1" required></label><button class="primary">Отправить на проверку</button></form>
+<button id="vol-hide" hidden>Отозвать разрешение на показ фото</button><button id="vol-refresh">Обновить статус</button><button id="vol-next" hidden>Начать другую работу</button></div>
 <p id="vol-msg" role="status"></p><button id="vol-close">Закрыть</button></dialog></body></html>

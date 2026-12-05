@@ -1,5 +1,7 @@
 """Private volunteer visits and dispatcher review. Public ranking contains only approved work."""
 from typing import Literal
+from io import BytesIO
+from PIL import Image
 from uuid import UUID, uuid5, NAMESPACE_URL
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
@@ -20,6 +22,7 @@ class Start(BaseModel):
 
 
 class Proof(BaseModel):
+    publish_portrait: bool = False
     portrait: str = Field(min_length=4, max_length=4194304)
     territory: str = Field(min_length=4, max_length=4194304)
     area: int = Field(gt=0, le=1000000)
@@ -49,7 +52,7 @@ def start(secret: UUID, data: Start):
 @router.get("/api/volunteer/{secret}")
 def status(secret: UUID):
     with database() as db:
-        row = db.execute("SELECT name,site,state,note,area FROM visits WHERE secret=?", (str(secret),)).fetchone()
+        row = db.execute("SELECT name,site,state,note,area,EXISTS(SELECT 1 FROM portrait_permissions p WHERE p.visit=visits.id) publish_portrait FROM visits WHERE secret=?", (str(secret),)).fetchone()
     if not row:
         raise HTTPException(404)
     return dict(row)
@@ -58,7 +61,8 @@ def status(secret: UUID):
 @router.put("/api/volunteer/{secret}/proof")
 def submit(secret: UUID, proof: Proof):
     with database() as db:
-        row = db.execute("SELECT state FROM visits WHERE secret=?", (str(secret),)).fetchone()
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT id,state FROM visits WHERE secret=?", (str(secret),)).fetchone()
         if not row:
             raise HTTPException(404)
         if row["state"] in ("pending","approved"):
@@ -66,9 +70,33 @@ def submit(secret: UUID, proof: Proof):
         a, b = clean_photo(proof.portrait), clean_photo(proof.territory)
         if a == b:
             raise HTTPException(422, "Нужны два разных снимка")
+        db.execute("DELETE FROM portrait_permissions WHERE visit=?", (row["id"],))
+        if proof.publish_portrait:
+            db.execute("INSERT INTO portrait_permissions VALUES(?)", (row["id"],))
         db.execute("""UPDATE visits SET portrait=?,territory=?,area=?,state='pending',note=''
                       WHERE secret=? AND state IN ('active','revise')""",(a,b,proof.area,str(secret)))
     return {"saved": True}
+
+
+@router.delete("/api/volunteer/{secret}/portrait")
+def withdraw(secret: UUID):
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+        visit=db.execute("SELECT id FROM visits WHERE secret=?", (str(secret),)).fetchone()
+        if not visit:
+            raise HTTPException(404)
+        db.execute("DELETE FROM portrait_permissions WHERE visit=?", (visit["id"],))
+        db.execute("DELETE FROM public_portraits WHERE visit=?", (visit["id"],))
+    return {"saved": True}
+
+
+@router.get("/api/public/volunteers/{person}/portrait")
+def public_portrait(person: UUID):
+    with database() as db:
+        row=db.execute("SELECT image FROM public_portraits WHERE person=?", (str(person),)).fetchone()
+    if not row:
+        raise HTTPException(404)
+    return Response(row[0], media_type="image/jpeg", headers={"Cache-Control":"no-store"})
 
 
 @router.get("/api/admin/visits", dependencies=[Depends(authorize)])
@@ -102,7 +130,16 @@ def review(number: int, data: Review):
                 ON CONFLICT(id) DO UPDATE SET name=excluded.name,lat=excluded.lat,lon=excluded.lon""",
                 (v["person"], v["name"], v["lat"], v["lon"]))
             db.execute("INSERT INTO jobs VALUES(?,?,?,?)", (str(uuid5(NAMESPACE_URL,"glasing/job/"+v["secret"])),v["person"],v["site"],v["area"]))
+            if db.execute("SELECT 1 FROM portrait_permissions WHERE visit=?", (number,)).fetchone():
+                with Image.open(BytesIO(v["portrait"])) as img:
+                    img.thumbnail((480,480))
+                    output=BytesIO()
+                    img.save(output, format="JPEG", quality=85)
+                db.execute("DELETE FROM portrait_permissions WHERE visit IN (SELECT visit FROM public_portraits WHERE person=?)", (v["person"],))
+                db.execute("INSERT OR REPLACE INTO public_portraits VALUES (?,?,?)", (v["person"],number,output.getvalue()))
         elif not data.note.strip():
             raise HTTPException(422, "Укажите, что нужно исправить")
+        if data.decision=="revise":
+            db.execute("DELETE FROM portrait_permissions WHERE visit=?", (number,))
         db.execute("UPDATE visits SET state=?,note=?,portrait=NULL,territory=NULL WHERE id=?", (data.decision,data.note.strip(),number))
     return {"saved": True}

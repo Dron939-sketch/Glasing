@@ -30,6 +30,12 @@ def database():
     try:
         db.execute("PRAGMA foreign_keys=ON")
         db.executescript("""
+            CREATE TABLE IF NOT EXISTS portrait_permissions (
+                visit INTEGER PRIMARY KEY REFERENCES visits(id)
+            );
+            CREATE TABLE IF NOT EXISTS public_portraits (
+                person TEXT PRIMARY KEY, visit INTEGER UNIQUE NOT NULL REFERENCES visits(id), image BLOB NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS ticket_addresses (ticket INTEGER PRIMARY KEY REFERENCES tickets(id), address TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS visits (
                 id INTEGER PRIMARY KEY, secret TEXT UNIQUE NOT NULL, person TEXT NOT NULL, name TEXT NOT NULL,
@@ -78,7 +84,7 @@ class Work(BaseModel):
 def register():
     with database() as db:
         rows = db.execute("""
-            SELECT u.*, d.state, d.note, COALESCE(SUM(j.area),0) area, COUNT(j.id) jobs
+            SELECT u.*, d.state, d.note, EXISTS(SELECT 1 FROM public_portraits p WHERE p.person=u.id) has_portrait, COALESCE(SUM(j.area),0) area, COUNT(j.id) jobs
             FROM units u LEFT JOIN unit_details d ON d.unit=u.id LEFT JOIN jobs j ON j.volunteer=u.id GROUP BY u.id
             ORDER BY area DESC, u.name, u.id
         """).fetchall()

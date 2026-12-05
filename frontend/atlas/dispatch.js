@@ -71,6 +71,15 @@ function renderRoster(items,source){
       count++;if(item.area!==previous){place=count;previous=item.area;}
       const detail=item.area?"№ "+place+" · "+item.area+" м² · работ: "+item.jobs:"0 м² · пока без места";
       card.textContent+=" · "+detail;
+      if(item.has_portrait){
+        const show=button("Показать фото",()=>{
+          const img=new Image();img.alt="Волонтёр "+item.name;img.width=150;img.style.display="block";
+          img.onload=()=>marker.getPopup()?.update();
+          img.onerror=()=>img.replaceWith(document.createTextNode("Фото сейчас недоступно."));
+          img.src="/api/public/volunteers/"+encodeURIComponent(item.id)+"/portrait";show.replaceWith(img);
+        });
+        card.append(document.createElement("br"),show);
+      }
       const row=document.createElement("li");
       row.append(button(item.name+" · "+detail,()=>{map.setView([item.lat,item.lon],16);marker.openPopup();}));
       byId("ranks").append(row);
