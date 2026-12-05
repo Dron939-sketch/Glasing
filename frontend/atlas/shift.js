@@ -63,7 +63,7 @@ function startShift(){
     byId("crew-scene").hidden=chosen==="" || !jobs[Number(chosen)].route.walk;
     tick();
   }
-  selector.onchange=selectTrip;selectTrip();setInterval(tick,2000);
+  selector.onchange=selectTrip;selector.value=String(jobs.findIndex(job=>job.route.walk));selectTrip();setInterval(tick,2000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});
   const mode=byId("weather-mode"),info=byId("weather-info"),load=byId("workload");
   let latest=null;

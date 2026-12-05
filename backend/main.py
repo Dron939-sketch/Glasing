@@ -221,4 +221,10 @@ from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 web_root = Path(__file__).resolve().parent.parent / "frontend"
 if web_root.is_dir():
+    from fastapi.responses import RedirectResponse
+
+    @app.get("/", include_in_schema=False)
+    def resident_home():
+        return RedirectResponse("/atlas/", status_code=307)
+
     app.mount("/", StaticFiles(directory=web_root, html=True), name="frontend")
