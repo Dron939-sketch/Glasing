@@ -9,8 +9,9 @@ function startShift(){
     {kind:"spreader",name:"Пескоразбрасыватель",task:"обработка покрытия",prefix:"П"}
   ];
   const jobs=shiftRoutes.map((route,index)=>{
-    // маршрут проецируем на дорожную сеть: машина идёт по улицам, не сквозь дворы
-    const coords=snapRoute(route.points).map(p=>L.latLng(p)),distance=[0];
+    // build_shift.py already exports the vertices of the road-network path.
+    const coords=route.points.map(p=>L.latLng(p)),distance=[0];
+    const projected=coords.map(p=>map.project(p,16));
     for(let i=1;i<coords.length;i++)distance.push(distance[i-1]+coords[i-1].distanceTo(coords[i]));
     const role=special[index];
     const name=role?role.name+" №"+route.number:(route.walk?"Бригада ":"КамАЗ ")+String(route.number).padStart(2,"0");
@@ -26,7 +27,7 @@ function startShift(){
       L.circleMarker(p,{bubblingMouseEvents:false,radius:6,color:"#fff",weight:2,fillColor:"#007a70",fillOpacity:1})
         .on("click",()=>{if(!placing&&!volunteerPicking)selectPlace({title:k?route.end:route.start,kind:"Остановка",lat:p[0],lon:p[1]});}).bindTooltip(k?route.end:route.start,{permanent:true,direction:"top"}).addTo(platforms);
     });
-    return {clock:startTime,phase:startTime+index*139,role,route,coords,distance,name,path,marker,platforms,speed:route.walk?5:3.3};
+    return {clock:startTime,phase:startTime+index*139,role,route,coords,projected,distance,name,path,marker,platforms,speed:route.walk?5:3.3};
   });
   const crews=jobs.filter(job=>job.route.walk).length,people=crews*3;
   byId("metric-crews").textContent=crews;
@@ -99,32 +100,34 @@ function startShift(){
   // Что рядом с точкой: ближайший маршрут, расстояние и длительность круга.
   // Никаких выдуманных «в 7:20» — только то, что видно из расчёта смены.
   window.streetPassInfo=function(lat,lon){
-    let best=null;
+    const place=L.latLng(lat,lon), point=map.project(place,16);
+    let best=null, nearest=null, minPixels=Infinity;
     for(const job of jobs){
-      const {coords,distance,route}=job;
-      const total=distance[distance.length-1];
-      let bestD=Infinity;
-      for(const point of coords){
-        const d=point.distanceTo([lat,lon]);
-        if(d<bestD)bestD=d;
+      for(let i=1;i<job.projected.length;i++){
+        const hit=L.LineUtil.closestPointOnSegment(point,job.projected[i-1],job.projected[i]);
+        const pixels=point.distanceTo(hit);
+        if(pixels<minPixels){
+          nearest=hit;minPixels=pixels;best=job;
+        }
       }
-      if(!best||bestD<best.distance)best={distance:bestD,job,route,total};
     }
-    if(!best||best.distance>400)return null;
-    const speed=best.job.speed*weatherFactor;
+    if(!best)return null;
+    const distance=place.distanceTo(map.unproject(nearest,16));
+    if(distance>400)return null;
+    const speed=best.speed*weatherFactor;
     const service=best.route.walk?6*60:0;
-    const cycle=Math.round((best.total/speed+service)*2/60);
-    const here=best.job.marker.getLatLng().distanceTo([lat,lon]);
+    const cycle=Math.round((best.distance.at(-1)/speed+service)*2/60);
+    const here=best.marker.getLatLng().distanceTo([lat,lon]);
     return {
-      label:(best.job.role?.prefix||(best.route.walk?"Б":"К"))+best.route.number,
-      kind:best.route.walk?"бригада ручной уборки":best.job.role?.name||"снегоочиститель",
-      distance:Math.round(best.distance),
+      label:(best.role?.prefix||(best.route.walk?"Б":"К"))+best.route.number,
+      kind:best.route.walk?"бригада ручной уборки":best.role?.name||"снегоочиститель",
+      distance:Math.round(distance),
       now:Math.round(here),
       cycle:cycle,
-      state:best.job.state||"working"
+      state:best.state||"working"
     };
   };
-  selector.onchange=selectTrip;selector.value="";selectTrip();setInterval(tick,2000);
+  selector.onchange=selectTrip;selector.value="";selectTrip();setInterval(()=>{if(!document.hidden)tick();},2000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});
   const info=byId("weather-info"),load=byId("load-value");
   let latest=null;
