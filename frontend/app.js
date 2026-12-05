@@ -216,9 +216,12 @@
           ? 'Убрано ' + factToday.time + ', бригада ' + factToday.brigade + ' — по плану'
           : 'Пропущено: ' + (factToday.note || 'не убрано') + ' — обещали ' + st.plan.from + '–' + st.plan.to;
         $('factText').className = factToday.done ? 'fact-ok' : 'fact-bad';
-      } else if (st.plan && !factToday && st.plan.status === 'planned') {
+      } else if (st.plan && !factToday) {
+        // факта ещё нет — честно говорим, чего ждём, а не молчим
         $('factBox').hidden = false;
-        $('factText').textContent = 'Ещё не наступило: ждём ' + st.plan.from + '–' + st.plan.to;
+        $('factText').textContent = st.plan.status === 'in_progress'
+          ? 'Идёт сейчас: ' + st.plan.from + '–' + st.plan.to + ', бригада ' + st.plan.brigade
+          : 'В плане на ' + st.plan.from + '–' + st.plan.to + ', бригада ' + st.plan.brigade;
         $('factText').className = 'fact-wait';
       } else {
         $('factBox').hidden = true;
