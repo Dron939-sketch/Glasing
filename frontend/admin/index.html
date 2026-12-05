@@ -1,0 +1,17 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Диспетчер уборки</title><link rel="stylesheet" href="../atlas/style.css"><link rel="stylesheet" href="style.css"><script defer src="admin.js"></script></head><body>
+<header><div><h1>Диспетчер уборки</h1><p>Городской округ Коломна</p></div><a href="../atlas/">Карта округа</a></header>
+<main><section class="card"><h2>Техника, бригады и волонтёры</h2>
+<label>Ключ диспетчера<input id="key" type="password" autocomplete="off"></label>
+<label>Карточка<select id="record"><option value="">Новая карточка</option></select></label>
+<form id="unit"><label>Тип<select id="type"><option value="kamaz">КамАЗ с отвалом</option><option value="loader">Погрузчик</option><option value="brigade">Бригада</option><option value="volunteer">Волонтёр</option></select></label>
+<label>Публичное название или псевдоним<input id="name" required maxlength="80"></label>
+<label id="team-label">Назначенная бригада<select id="team"></select></label>
+<p>Укажите координаты участка работы на карте округа. Для волонтёра публикуется участок.</p>
+<details id="picker"><summary>Выбрать участок на карте</summary><iframe title="Выбор участка работы" loading="lazy" src="../atlas/?pick=1"></iframe></details><label>Широта<input id="lat" type="number" step="any" min="-90" max="90" required></label>
+<label>Долгота<input id="lon" type="number" step="any" min="-180" max="180" required></label>
+<button class="primary">Сохранить карточку</button></form></section>
+<section class="card"><h2>Подтверждение уборки</h2><form id="work">
+<label>Волонтёр<select id="worker" required></select></label>
+<label>Участок или номер задания<input id="site" required maxlength="120"></label>
+<label>Проверенная площадь, м²<input id="area" type="number" min="1" max="1000000" step="1" required></label>
+<button class="primary">Подтвердить работу</button></form></section></main><p id="status" role="status"></p></body></html>

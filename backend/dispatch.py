@@ -1,0 +1,104 @@
+"""Shared dispatch register. Only work sites and public display names are published."""
+import os
+import secrets
+import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel, Field
+
+router = APIRouter()
+
+
+def authorize(authorization: str = Header(default="")):
+    key = os.getenv("DISPATCH_ADMIN_KEY", "")
+    if not key:
+        raise HTTPException(503, "Доступ диспетчера ещё не настроен")
+    if not secrets.compare_digest(authorization.encode(), ("Bearer " + key).encode()):
+        raise HTTPException(403, "Проверьте ключ диспетчера")
+
+
+@contextmanager
+def database():
+    path = Path(os.getenv("DISPATCH_DB", "/data/dispatch.sqlite3"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path, timeout=10)
+    db.row_factory = sqlite3.Row
+    try:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.executescript("""
+            CREATE TABLE IF NOT EXISTS units (
+                id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL,
+                lat REAL NOT NULL, lon REAL NOT NULL, brigade TEXT REFERENCES units(id)
+            );
+            CREATE TABLE IF NOT EXISTS jobs (
+                id TEXT PRIMARY KEY, volunteer TEXT NOT NULL REFERENCES units(id),
+                site TEXT NOT NULL, area INTEGER NOT NULL CHECK(area > 0)
+            );
+        """)
+        with db:
+            yield db
+    finally:
+        db.close()
+
+
+class Unit(BaseModel):
+    kind: Literal["kamaz", "loader", "brigade", "volunteer"]
+    name: str = Field(min_length=1, max_length=80, pattern=r"\S")
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    brigade: UUID | None = None
+
+
+class Work(BaseModel):
+    volunteer: UUID
+    site: str = Field(min_length=1, max_length=120, pattern=r"\S")
+    area: int = Field(gt=0, le=1000000)
+
+
+@router.get("/api/public/dispatch")
+def register():
+    with database() as db:
+        rows = db.execute("""
+            SELECT u.*, COALESCE(SUM(j.area),0) area, COUNT(j.id) jobs
+            FROM units u LEFT JOIN jobs j ON j.volunteer=u.id GROUP BY u.id
+            ORDER BY area DESC, u.name, u.id
+        """).fetchall()
+    return {"items": [dict(row) for row in rows]}
+
+
+@router.put("/api/admin/units/{identity}", dependencies=[Depends(authorize)])
+def save_unit(identity: UUID, unit: Unit):
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+        old = db.execute("SELECT kind FROM units WHERE id=?", (str(identity),)).fetchone()
+        if old and old["kind"] != unit.kind:
+            raise HTTPException(409, "Тип зарегистрированного объекта закреплён")
+        brigade = str(unit.brigade) if unit.brigade else None
+        if brigade and (unit.kind not in ("kamaz", "loader") or not db.execute(
+            "SELECT 1 FROM units WHERE id=? AND kind='brigade'", (brigade,)
+        ).fetchone()):
+            raise HTTPException(422, "Выберите зарегистрированную бригаду")
+        db.execute("""INSERT INTO units VALUES (?,?,?,?,?,?)
+            ON CONFLICT(id) DO UPDATE SET name=excluded.name,lat=excluded.lat,
+            lon=excluded.lon,brigade=excluded.brigade""",
+            (str(identity), unit.kind, unit.name.strip(), unit.lat, unit.lon, brigade))
+    return {"saved": True}
+
+
+@router.put("/api/admin/work/{identity}", dependencies=[Depends(authorize)])
+def confirm_work(identity: UUID, work: Work):
+    values = (str(work.volunteer), work.site.strip(), work.area)
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+        if not db.execute("SELECT 1 FROM units WHERE id=? AND kind='volunteer'", values[:1]).fetchone():
+            raise HTTPException(422, "Выберите зарегистрированного волонтёра")
+        old = db.execute("SELECT volunteer,site,area FROM jobs WHERE id=?", (str(identity),)).fetchone()
+        if old and tuple(old) != values:
+            raise HTTPException(409, "Работа уже учтена с другими параметрами")
+        if not old:
+            db.execute("INSERT INTO jobs VALUES (?,?,?,?)", (str(identity), *values))
+    return {"saved": True}

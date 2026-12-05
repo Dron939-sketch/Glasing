@@ -46,7 +46,7 @@ function editor(on){
   if(pin){pin.remove();pin=null;}
   byId("report").hidden=!on;byId("new").hidden=on;byId("save").disabled=true;
   byId("map").classList.toggle("target",on);byId("point").textContent="Выберите точку внутри округа.";
-  if(on)byId("map").scrollIntoView({block:"center"});
+  if(on){selectLayer("reports");byId("map").scrollIntoView({block:"center"});}
 }
 byId("new").onclick=()=>editor(true);byId("cancel").onclick=()=>editor(false);
 map.on("click",e=>{
@@ -66,3 +66,31 @@ byId("report").onsubmit=e=>{
   remember();editor(false);renderReports();
 };
 renderReports();
+
+// Preview the service on a real street segment from the district dataset.
+const fleetPreview=L.layerGroup();
+const townCenter=options.get(normalize("Коломна"));
+const cityPoint=map.project(townCenter,16);
+const street=geo.roads.filter(([,name,p])=>name==="улица Октябрьской Революции" && p.length>=8)
+  .sort((a,b)=>cityPoint.distanceTo(L.point(a[2][0],a[2][1]))-cityPoint.distanceTo(L.point(b[2][0],b[2][1])))[0];
+if(street){
+  const line=[];
+  for(let i=0;i<street[2].length;i+=2)line.push(map.unproject([street[2][i],street[2][i+1]],16));
+  L.polyline(line,{color:"#fff",weight:11,interactive:false}).addTo(fleetPreview);
+  L.polyline(line,{color:"#00847b",weight:7}).bindPopup("Демонстрационный участок · "+street[1]).addTo(fleetPreview);
+  const position=line[Math.floor(line.length/2)];
+  L.marker(position,{title:"Демонстрационная уборочная машина",icon:L.divIcon({className:"truck-icon",html:'<img src="kamaz.svg" width="45" height="30" alt="">',iconSize:[34,34]})})
+    .bindPopup("Демонстрационная машина · "+street[1]).addTo(fleetPreview);
+  map.setView(position,16);
+}
+function selectLayer(layer){
+  for(const btn of document.querySelectorAll("#layers button"))btn.setAttribute("aria-pressed",String(btn.dataset.layer===layer));
+  if(layer==="fleet")fleetPreview.addTo(map);else fleetPreview.remove();
+  if(layer==="reports")markers.addTo(map);else markers.remove();
+  const notes={fleet:"Демо техники · координаты машины условные",reports:"Обращения на этом устройстве",volunteers:"Участки работы волонтёров",cameras:"Онлайн-камеры пока не подключены"};
+  byId("layer-note").textContent=notes[layer];
+  if(typeof setDispatchView==="function")setDispatchView(layer);
+}
+for(const btn of document.querySelectorAll("#layers button"))btn.onclick=()=>selectLayer(btn.dataset.layer);
+selectLayer("fleet");
+

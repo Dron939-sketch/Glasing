@@ -4,7 +4,7 @@ const map=L.map("map",{minZoom:8,maxZoom:18,zoomSnap:.25});
 const edge=L.geoJSON(geo.boundary,{style:{weight:2,color:"#168477",dashArray:"5 4",fill:false},interactive:false}).addTo(map);
 const bounds=edge.getBounds();
 function whole(){map.fitBounds(bounds,{padding:[10,10]});}
-whole();map.setMaxBounds(bounds.pad(.5));
+map.zoomControl.setPosition("bottomright");whole();map.setMaxBounds(bounds.pad(.5));
 map.attributionControl.setPrefix(false);
 map.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · ODbL');
 const buckets=new Map(),cell=8192;
@@ -43,15 +43,25 @@ const DistrictLayer=L.GridLayer.extend({createTile(coords){
   for(const f of found){
     const p=f.points;ctx.beginPath();ctx.moveTo((p[0]-left)/unit,(p[1]-top)/unit);
     for(let i=2;i<p.length;i+=2)ctx.lineTo((p[i]-left)/unit,(p[i+1]-top)/unit);
-    if(f.group==="buildings"){ctx.fillStyle="#d1c7bb";ctx.fill();continue;}
-    ctx.strokeStyle=f.group==="water"?"#79b8cf":f.z<=10?"#d39950":f.z===12?"#a8a28f":"#b9b8a9";
-    ctx.lineWidth=f.group==="water"?(f.type==="river"?3:1.2):f.z<=10?2.3:1.35;ctx.stroke();
+    if(f.group==="buildings"){
+      ctx.save();
+      ctx.shadowColor="rgba(53,75,99,.35)";
+      ctx.shadowBlur=2;ctx.shadowOffsetX=2;ctx.shadowOffsetY=3;
+      ctx.fillStyle="#f8fafc";ctx.fill();ctx.restore();
+      ctx.strokeStyle="#b7c2d0";ctx.lineWidth=.8;ctx.stroke();
+      continue;
+    }
+    ctx.strokeStyle=f.group==="water"?"#98c3d4":f.z<=10?"#a3b3c3":f.z===12?"#bdc8d3":"#d3dae2";
+    ctx.lineWidth=f.group==="water"?(f.type==="river"?3:1.2):coords.z>=15?(f.z<=12?7:3.5):f.z<=10?2.3:1.35;ctx.stroke();
+    if(f.group==="roads" && coords.z>=15){
+      ctx.strokeStyle="#fbfdff";ctx.lineWidth=f.z<=12?4:2;ctx.stroke();
+    }
     if(coords.z>=15&&f.group==="roads"&&f.name&&labels.length<4){
       const i=2*Math.floor(p.length/4),x=(p[i]-left)/unit,y=(p[i+1]-top)/unit;
       if(x>65&&x<191&&y>16&&y<240&&!labels.some(l=>Math.abs(l.y-y)<25||l.name===f.name))labels.push({x,y,name:f.name});
     }
   }
-  ctx.font="11px Segoe UI, sans-serif";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#f2f2e7";ctx.fillStyle="#435356";
+  ctx.font="11px Segoe UI, sans-serif";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#f5f8fc";ctx.fillStyle="#435356";
   for(const l of labels){ctx.strokeText(l.name,l.x,l.y);ctx.fillText(l.name,l.x,l.y);}
   return tile;
 }});

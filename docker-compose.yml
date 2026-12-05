@@ -48,7 +48,10 @@ services:
       - TRACCAR_URL=http://traccar:8082
       - TRACCAR_USER=${TRACCAR_USER:-admin}
       - TRACCAR_PASSWORD=${TRACCAR_PASSWORD:-admin}
+      - DISPATCH_ADMIN_KEY=${DISPATCH_ADMIN_KEY:-}
       - DATA_MODE=${DATA_MODE:-demo}
+    volumes:
+      - dispatch_data:/data
     ports:
       - "8000:8000"
 
@@ -65,4 +68,6 @@ services:
 
 volumes:
   db_data:
+  dispatch_data:
   traccar_logs:
+

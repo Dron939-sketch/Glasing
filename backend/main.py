@@ -205,3 +205,13 @@ def _live_map() -> MapData:
         streets=DEMO.streets,
         brigades=DEMO.brigades,
     )
+
+from dispatch import router as dispatch_router
+app.include_router(dispatch_router)
+
+# Single-container deployment serves the map and its API on the same origin.
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+web_root = Path(__file__).resolve().parent.parent / "frontend"
+if web_root.is_dir():
+    app.mount("/", StaticFiles(directory=web_root, html=True), name="frontend")
