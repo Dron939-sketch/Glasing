@@ -29,7 +29,7 @@ def mail(to, subject, body):
 
 
 def manage_link(token):
-    base = os.getenv("PUBLIC_ATLAS_URL","https://glasing-ddd989.mia0.amvera.tech/atlas/")
+    base = os.getenv("PUBLIC_ATLAS_URL","https://glasing-ddd989.msk1.amvera.tech/atlas/")
     return base.rstrip("/")+"/#subscription="+token
 
 
