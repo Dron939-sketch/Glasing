@@ -30,6 +30,12 @@ def database():
     try:
         db.execute("PRAGMA foreign_keys=ON")
         db.executescript("""
+            CREATE TABLE IF NOT EXISTS ticket_addresses (ticket INTEGER PRIMARY KEY REFERENCES tickets(id), address TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS visits (
+                id INTEGER PRIMARY KEY, secret TEXT UNIQUE NOT NULL, person TEXT NOT NULL, name TEXT NOT NULL,
+                site TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, state TEXT NOT NULL DEFAULT 'active',
+                note TEXT DEFAULT '', area INTEGER, portrait BLOB, territory BLOB
+            );
             CREATE TABLE IF NOT EXISTS tickets (
                 id INTEGER PRIMARY KEY, receipt TEXT UNIQUE NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP,
                 email TEXT NOT NULL, street TEXT NOT NULL, text TEXT NOT NULL, lat REAL, lon REAL,

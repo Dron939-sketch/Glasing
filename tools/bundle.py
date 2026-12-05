@@ -22,6 +22,7 @@ ORDER = [
     "map.js",              # карта, слои, подписи
     "roads.js",            # привязка маршрутов к дорогам
     "community.js",        # обращения и слои интерфейса
+    "volunteer.js",
     "dispatch.js",         # техника, бригады, волонтёры, камеры
     "shift-routes.js",     # маршруты смены
     "shift.js",            # движение машин и режим погоды
@@ -42,7 +43,7 @@ def main():
         path = os.path.join(root, name)
         if not os.path.exists(path):
             print("нет файла:", path)
-            continue
+            raise FileNotFoundError(path)
         text = read(path)
         parts.append("/* ==== %s ==== */\n%s" % (name, text))
         total += len(text.encode("utf-8"))
@@ -53,6 +54,8 @@ def main():
     css_parts = []
     for name in CSS_ORDER:
         path = os.path.join(root, name)
+        if not os.path.exists(path):
+            raise FileNotFoundError(path)
         if os.path.exists(path):
             text = read(path)
             # leaflet.css ссылается на свои картинки относительно своей папки;

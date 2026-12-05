@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Диспетчер уборки</title><link rel="stylesheet" href="../atlas/style.css"><link rel="stylesheet" href="style.css"><script defer src="admin.js"></script><script defer src="tickets.js"></script></head><body>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Диспетчер уборки</title><link rel="stylesheet" href="../atlas/style.css"><link rel="stylesheet" href="style.css"><script defer src="admin.js"></script><script defer src="tickets.js"></script><script defer src="visits.js"></script></head><body>
 <header><div><h1>Диспетчер уборки</h1><p>Городской округ Коломна</p></div><a href="../atlas/">Карта округа</a></header>
 <main><section class="card"><h2>Техника, бригады и волонтёры</h2>
 <label>Ключ диспетчера<input id="key" type="password" autocomplete="off"></label>
@@ -17,4 +17,4 @@
 <label>Проверенная площадь, м²<input id="area" type="number" min="1" max="1000000" step="1" required></label>
 <button class="primary">Подтвердить работу</button></form></section><section class="card inbox"><h2>Обращения жителей</h2>
 <button id="load-tickets">Открыть / обновить очередь</button><p id="counts" role="status"></p><div id="tickets"></div>
-<button id="prev" hidden>Назад</button> <button id="next" hidden>Далее</button></section></main><p id="status" role="status"></p></body></html>
+<button id="prev" hidden>Назад</button> <button id="next" hidden>Далее</button></section><section class="card"><h2>Работы волонтёров</h2><p>Откройте отчёт, сравните два снимка с заявленным участком и площадью. Подтвердите уборку или укажите, что уточнить.</p><button id="visit-load">Обновить работы</button><div id="visit-list"></div></section></main><p id="status" role="status"></p></body></html>

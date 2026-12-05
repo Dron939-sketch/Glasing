@@ -53,18 +53,20 @@ function unitIcon(kind,id){
   return L.divIcon({className:"dispatch-pin",html:"•",iconSize:[30,30]});
 }
 
-function renderRoster(items){
+function renderRoster(items,source){
+  const openedId=map._popup?._source?.options?.registryId;
   roster=items;
   publicFleet.clearLayers();publicBrigades.clearLayers();publicVolunteers.clearLayers();
   camerasGroup.clearLayers();skipsGroup.clearLayers();byId("ranks").replaceChildren();
   let previous=-1,place=0,count=0;
   for(const item of roster){
     const kind=item.kind;
+    if(source==="Пример участка" && kind==="skip")continue;
     if(kind==="coordinator" && item.state!=="open")continue;
     const icon=unitIcon(kind,item.id);
     const card=document.createElement("div");
     const states={queued:"Ожидает вывоза",loading:"Идёт погрузка",complete:"Вывоз завершён · подтверждено диспетчером",open:"Сбор открыт"};
-    card.textContent=[item.name,states[item.state],item.note].filter(Boolean).join(" · ");
+    card.textContent=[item.name,source,states[item.state],item.note].filter(Boolean).join(" · ");
     if(kind==="volunteer"){
       count++;if(item.area!==previous){place=count;previous=item.area;}
       const detail=item.area?"№ "+place+" · "+item.area+" м² · работ: "+item.jobs:"0 м² · пока без места";
@@ -83,7 +85,7 @@ function renderRoster(items){
       L.marker([item.lat,item.lon],{icon:icon,title:item.name}).bindPopup(box).addTo(skipsGroup);
       continue;
     }
-    const marker=L.marker([item.lat,item.lon],{icon,title:item.name}).bindPopup(card);
+    const marker=L.marker([item.lat,item.lon],{icon,title:item.name,registryId:item.id}).bindPopup(card);
     if(kind==="volunteer" || kind==="coordinator")marker.addTo(publicVolunteers);
     else if(kind==="brigade")marker.addTo(publicBrigades);
     else if(kind==="camera")marker.addTo(camerasGroup);
@@ -91,23 +93,31 @@ function renderRoster(items){
   }
   byId("ranking-note").textContent=count?"Место по подтверждённой площади. При равной площади место общее.":"Волонтёров пока не зарегистрировали.";
   refreshLayers();
+  if(openedId)map.eachLayer(layer=>{if(layer.options?.registryId===openedId)layer.openPopup();});
 }
 
+let loadingRoster=false, lastSnapshot="",lastSync="";
 async function loadRoster(){
+  if(loadingRoster||document.hidden)return;
+  loadingRoster=true;
   try{
-    const response=await fetch("/api/public/dispatch",{cache:"no-store"});
+    const response=await fetch("/api/public/dispatch",{cache:"no-store",signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw Error();
     const data=await response.json();
-    const items=Array.isArray(data.items)?data.items:[];
-    renderRoster(items.length?items:DEMO_UNITS);
-    if(!items.length)byId("layer-note").textContent+=" · демо-позиции";
-  }catch{
-    renderRoster(DEMO_UNITS);
-    byId("ranking-note").textContent="Рейтинг временно недоступен.";
-  }
+    if(!Array.isArray(data.items))throw Error();
+    const snapshot=JSON.stringify(data.items);
+    if(snapshot!==lastSnapshot){
+      renderRoster(data.items.length?data.items:DEMO_UNITS,data.items.length?"Отметка диспетчера":"Пример участка");
+      lastSnapshot=snapshot;
+    }
+    lastSync=new Date().toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"});
+    byId("registry-time").textContent=(data.items.length?"Реестр диспетчера":"В реестре пока пусто · показаны примеры")+" · проверено в "+lastSync+" МСК";
+  }catch{byId("registry-time").textContent="Связь с реестром недоступна"+(lastSync?" · последние данные на "+lastSync+" МСК":"");}
+  finally{loadingRoster=false;}
 }
-loadRoster();
-window.addEventListener("pageshow",event=>{if(event.persisted)loadRoster();});
+loadRoster();setInterval(loadRoster,30000);
+document.addEventListener("visibilitychange",loadRoster);
+window.addEventListener("pageshow",loadRoster);
 if(new URLSearchParams(location.search).get("pick")==="1" && parent!==window){
   document.body.classList.add("picking");
   map.invalidateSize();

@@ -14,6 +14,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, EmailStr, Field
 from PIL import Image, UnidentifiedImageError
 
+from district import inside
 from dispatch import authorize, database
 
 router = APIRouter()
@@ -23,6 +24,7 @@ Status = Literal["new", "working", "closed"]
 class Request(BaseModel):
     receipt: UUID
     email: EmailStr
+    address: str = Field(default="", max_length=150)
     street: str = Field(max_length=150)
     text: str = Field(min_length=3, max_length=2000, pattern=r"\S")
     lat: float | None = Field(default=None, ge=-90, le=90)
@@ -38,6 +40,8 @@ class Answer(BaseModel):
 
 @router.post("/api/public/report")
 def create_ticket(req: Request):
+    if req.lat is None or req.lon is None or not inside(req.lat, req.lon):
+        raise HTTPException(422, "Выберите участок внутри округа")
     key = str(req.receipt)
     values = (str(req.email), req.street.strip(), req.text.strip(), req.lat, req.lon)
     with database() as db:
@@ -50,6 +54,8 @@ def create_ticket(req: Request):
         else:
             number = db.execute("INSERT INTO tickets(receipt,email,street,text,lat,lon) VALUES(?,?,?,?,?,?)",
                                 (key, *values)).lastrowid
+        if req.address.strip():
+            db.execute("INSERT OR IGNORE INTO ticket_addresses VALUES(?,?)", (number, req.address.strip()))
     return {"id": number, "receipt": key}
 
 
@@ -78,7 +84,7 @@ def inbox(offset: int = Query(0, ge=0)):
         db.execute("BEGIN")
         counts = {s: 0 for s in ("new","working","closed")}
         counts.update(dict(db.execute("SELECT status,COUNT(*) FROM tickets GROUP BY status")))
-        rows = db.execute("""SELECT id,created,email,street,text,lat,lon,status,reply,version,mail,
+        rows = db.execute("""SELECT id,created,email,street,(SELECT address FROM ticket_addresses WHERE ticket=tickets.id) address,text,lat,lon,status,reply,version,mail,
                            photo IS NOT NULL AS has_photo FROM tickets ORDER BY id DESC LIMIT 25 OFFSET ?""",
                           (offset,)).fetchall()
     return {"total":sum(counts.values()), "counts":counts, "items":[dict(r) for r in rows]}

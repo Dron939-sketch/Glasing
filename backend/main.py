@@ -215,6 +215,8 @@ from dispatch import router as dispatch_router
 app.include_router(dispatch_router)
 from tickets import router as tickets_router
 app.include_router(tickets_router)
+from visits import router as visits_router
+app.include_router(visits_router)
 
 # Single-container deployment serves the map and its API on the same origin.
 from pathlib import Path

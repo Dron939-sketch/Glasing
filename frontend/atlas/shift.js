@@ -3,6 +3,7 @@ if(!document.body.classList.contains("picking"))startShift();
 function startShift(){
   const selector=byId("shift-unit"), panel=byId("shift-trip");
   let weatherFactor=1;
+  const startTime=Date.now()/1000;
   const special=[
     {kind:"tipper",name:"Самосвал",task:"вывоз снега",prefix:"С"},
     {kind:"spreader",name:"Пескоразбрасыватель",task:"обработка покрытия",prefix:"П"}
@@ -25,7 +26,7 @@ function startShift(){
       L.circleMarker(p,{radius:6,color:"#fff",weight:2,fillColor:"#007a70",fillOpacity:1})
         .bindTooltip(k?route.end:route.start,{permanent:true,direction:"top"}).addTo(platforms);
     });
-    return {role,route,coords,distance,name,path,marker,platforms,speed:route.walk?5:3.3};
+    return {clock:startTime,phase:startTime+index*139,role,route,coords,distance,name,path,marker,platforms,speed:route.walk?5:3.3};
   });
   const area=L.latLngBounds(jobs.flatMap(job=>job.coords));
   function tick(){
@@ -33,7 +34,7 @@ function startShift(){
     for(const [i,job] of jobs.entries()){
       const {coords,distance,route}=job,total=distance[distance.length-1],speed=job.speed*weatherFactor;
       const drive=total/speed, service=route.walk?6*60:0, half=drive+service;
-      const phase=(now+i*139)%(2*half),forward=phase<half;
+      const phase=(job.phase+now-job.clock)%(2*half),forward=phase<half;
       const elapsed=phase%half,cleaning=elapsed>=drive;
       const progress=Math.min(total,elapsed*speed);
       const traveled=forward?progress:total-progress;
@@ -50,7 +51,7 @@ function startShift(){
       }
       if(selector.value===String(i)){
         const remaining=forward?total-traveled:traveled;
-        panel.textContent=job.name+(route.walk?(cleaning?" · ручная расчистка, 3 человека":" · переезд на Газели, 3 человека"):job.role?" · "+(job.role.kind==="tipper"?(forward?"везёт снег на расчётную площадку приёма":"возвращается к месту погрузки"):job.role.task):" · снегоочиститель")+
+        panel.textContent="Расчётный маршрут · "+job.name+(route.walk?(cleaning?" · ручная расчистка, 3 человека":" · переезд на Газели, 3 человека"):job.role?" · "+(job.role.kind==="tipper"?(forward?"везёт снег на расчётную площадку приёма":"возвращается к месту погрузки"):job.role.task):" · снегоочиститель")+
           "\nОткуда: "+(forward?route.start:route.end)+"\nКуда: "+(forward?route.end:route.start)+
           "\nСейчас: "+job.marker.getLatLng().lat.toFixed(5)+", "+job.marker.getLatLng().lng.toFixed(5)+
           (cleaning?"\nОстановка «"+(forward?route.end:route.start)+"» · до выезда "+Math.ceil((half-elapsed)/60)+" мин":"\nОсталось "+Math.round(remaining)+" м · около "+Math.ceil(remaining/speed/60)+" мин");
@@ -62,7 +63,7 @@ function startShift(){
     for(const [i,job] of jobs.entries()){
       const focus=chosen===String(i);
       if(focus && job.route.walk)fleetPreview.addLayer(job.platforms);else fleetPreview.removeLayer(job.platforms);
-      job.path.setStyle({weight:focus?6:3,opacity:chosen===""?.52:focus?.95:.15});
+      job.path.setStyle({weight:focus?6:3,opacity:chosen===""?.24:focus?.95:.12});
       job.marker.setOpacity(chosen===""||focus?1:.44);
       if(focus){job.path.bringToFront();job.marker.setZIndexOffset(1000);}else job.marker.setZIndexOffset(0);
     }
@@ -98,7 +99,18 @@ function startShift(){
         :"Стандартный режим: снега нет — плановая уборка по маршрутам";
       modeBadge.className="shift-mode "+(snowy?"emergency":"standard");
     }
-    weatherFactor=snowy?0.75:1;
+    const nextFactor=snowy?0.75:1;
+    if(nextFactor!==weatherFactor){
+      const now=Date.now()/1000;
+      for(const job of jobs){
+        const distance=job.distance.at(-1),oldDrive=distance/(job.speed*weatherFactor),newDrive=distance/(job.speed*nextFactor);
+        const service=job.route.walk?360:0,half=oldDrive+service,phase=(job.phase+now-job.clock)%(2*half);
+        const elapsed=phase%half;
+        job.phase=(phase>=half?newDrive+service:0)+(elapsed<oldDrive?elapsed*newDrive/oldDrive:newDrive+elapsed-oldDrive);
+        job.clock=now;
+      }
+      weatherFactor=nextFactor;tick();
+    }
     info.textContent=(example?"Сценарий погоды":"По модели Open-Meteo на "+new Date(latest.time*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"})+" МСК")+" · "+temp+" °C · "+condition+" · "+(snowy?"идёт снег":"снега нет");
     load.textContent="Расчётная загрузка смены: "+pct+"% · "+(pct>=90?"пиковая":pct>=70?"повышенная":pct>=50?"средняя":"обычная");
   }

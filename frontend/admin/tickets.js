@@ -13,7 +13,7 @@ function asBase64(file){
 }
 function ticketCard(t){
   const card=document.createElement("article");card.className="entry";
-  card.append(node("h3","№"+t.id+" · "+states[t.status]),node("p",t.street+" · "+t.created+" UTC"),node("p",t.text),node("p",t.email));
+  card.append(node("h3","№"+t.id+" · "+states[t.status]),node("p",[t.street,t.address].filter(Boolean).join(" · ")+" · "+t.created+" UTC"),node("p",t.text),node("p",t.email));
   if(t.lat!=null && t.lon!=null)card.append(node("p","Координаты участка: "+t.lat.toFixed(5)+", "+t.lon.toFixed(5)));
   if(t.reply)card.append(node("p","Последний ответ: "+t.reply+(t.has_photo?" · фото приложено":"")),node("p",mailStates[t.mail]));
   const feedback=node("p","");

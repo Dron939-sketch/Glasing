@@ -1,0 +1,74 @@
+"use strict";
+const volunteerDialog=byId("vol-dialog");
+let volunteerPicking=false, volunteerPoint=null;
+function rememberedVisit(){try{return localStorage.getItem("snow.visit");}catch{return null;}}
+const savedVisit=new URLSearchParams(location.hash.slice(1)).get("visit")||rememberedVisit();
+let visit=savedVisit||crypto.randomUUID(), hasVisit=Boolean(savedVisit);
+function volMessage(message){byId("vol-msg").textContent=message;}
+async function visitRequest(suffix,body){
+  const r=await fetch("/api/volunteer/"+encodeURIComponent(visit)+suffix,{method:body?"PUT":"GET",cache:"no-store",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
+  if(!r.ok){const err=await r.json().catch(()=>({}));throw Error(typeof err.detail==="string"?err.detail:"Не удалось получить данные работы. Проверьте связь и личную ссылку.");}
+  return r.json();
+}
+async function volunteerStatus(){
+  const r=await visitRequest("");
+  byId("vol-start").hidden=true;byId("vol-progress").hidden=false;
+  const labels={active:"Уборка начата",pending:"Отчёт у диспетчера",revise:"Нужно уточнение",approved:"Уборка подтверждена"};
+  byId("vol-stage").textContent=[r.site,labels[r.state],r.area?r.area+" м²":"",r.note].filter(Boolean).join(" · ");
+  byId("vol-proof").hidden=!["active","revise"].includes(r.state);
+  byId("vol-next").hidden=r.state!=="approved";
+  byId("vol-link").href="#visit="+visit;
+}
+async function openVolunteer(){
+  volunteerPicking=false;byId("pick-hint").hidden=true;
+  if(!volunteerDialog.open)volunteerDialog.showModal();
+  volMessage("");
+  byId("vol-start").hidden=hasVisit;
+  if(hasVisit)try{await volunteerStatus();}catch(err){volMessage(err.message);byId("vol-progress").hidden=false;byId("vol-proof").hidden=true;}
+}
+byId("vol-open").onclick=()=>{if(placing)editor(false);openVolunteer();};
+byId("vol-close").onclick=()=>volunteerDialog.close();
+byId("vol-pick").onclick=()=>{
+  volunteerDialog.close();volunteerPicking=true;
+  byId("pick-hint").textContent="Нажмите на место, где будете чистить снег.";byId("pick-hint").hidden=false;
+  byId("map").scrollIntoView({block:"center"});
+};
+map.on("click",e=>{
+  if(!volunteerPicking)return;
+  if(!inDistrict(e.latlng.lat,e.latlng.lng)){byId("pick-hint").textContent="Выберите участок внутри городского округа.";return;}
+  volunteerPoint=e.latlng;byId("vol-point").textContent="Выбрано: "+volunteerPoint.lat.toFixed(5)+", "+volunteerPoint.lng.toFixed(5);
+  byId("vol-begin").disabled=false;openVolunteer();
+});
+byId("vol-start").onsubmit=async e=>{
+  e.preventDefault();if(!volunteerPoint)return;
+  const submit=byId("vol-begin");submit.disabled=true;
+  try{
+    let person=localStorage.getItem("snow.person")||crypto.randomUUID();localStorage.setItem("snow.person",person);
+    await visitRequest("/start",{person,name:byId("vol-name").value.trim(),site:byId("vol-site").value.trim(),lat:volunteerPoint.lat,lon:volunteerPoint.lng});
+    hasVisit=true;localStorage.setItem("snow.visit",visit);history.replaceState(null,"","#visit="+visit);await volunteerStatus();
+  }catch(err){volMessage(err.message);}finally{submit.disabled=false;}
+};
+async function photoData(file){
+  const bitmap=await createImageBitmap(file);
+  const factor=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(bitmap.width*factor));canvas.height=Math.max(1,Math.round(bitmap.height*factor));
+  canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+  return canvas.toDataURL("image/jpeg",.84).split(",")[1];
+}
+byId("vol-proof").onsubmit=async e=>{
+  e.preventDefault();const submit=e.target.querySelector("button");submit.disabled=true;volMessage("Подготавливаем снимки…");
+  try{
+    const portrait=await photoData(byId("vol-portrait").files[0]);
+    const territory=await photoData(byId("vol-territory").files[0]);
+    await visitRequest("/proof",{portrait,territory,area:Number(byId("vol-area").value)});
+    byId("vol-proof").reset();await volunteerStatus();volMessage("Отчёт отправлен. Результат будет доступен по личной ссылке.");
+  }catch(err){volMessage(err.message||"Не удалось прочитать снимок.");}finally{submit.disabled=false;}
+};
+byId("vol-refresh").onclick=openVolunteer;
+byId("vol-next").onclick=()=>{
+  hasVisit=false;visit=crypto.randomUUID();localStorage.removeItem("snow.visit");history.replaceState(null,"",location.pathname+location.search);
+  volunteerPoint=null;byId("vol-begin").disabled=true;byId("vol-point").textContent="Участок ещё не выбран";byId("vol-site").value="";
+  byId("vol-progress").hidden=true;openVolunteer();
+};
+if(location.hash.startsWith("#visit="))openVolunteer();

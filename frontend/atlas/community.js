@@ -46,16 +46,22 @@ function editor(on){
   if(pin){pin.remove();pin=null;}
   byId("report").hidden=!on;byId("new").hidden=on;byId("save").disabled=true;
   byId("map").classList.toggle("target",on);byId("point").textContent="Выберите точку внутри округа.";
+  byId("pick-hint").hidden=!on;
+  if(on)byId("pick-hint").textContent="Нажмите на участок, где нужна уборка.";
   if(on){selectLayer("reports",true);byId("map").scrollIntoView({block:"center"});}
 }
-byId("new").onclick=()=>editor(true);byId("cancel").onclick=()=>editor(false);
+byId("new").onclick=()=>{volunteerPicking=false;editor(true);};
+byId("move-point").onclick=()=>byId("map").scrollIntoView({block:"center"});byId("cancel").onclick=()=>editor(false);
 map.on("click",e=>{
   if(!placing)return;
   if(pin){pin.remove();pin=null;}
   draft=inDistrict(e.latlng.lat,e.latlng.lng)?e.latlng:null;
   byId("save").disabled=!draft;
   byId("point").textContent=draft?"Выбрано: "+draft.lat.toFixed(5)+", "+draft.lng.toFixed(5):"Точка за границей округа. Выберите другой участок.";
-  if(draft)pin=L.circleMarker(draft,{radius:9,color:"#005e60",interactive:false}).addTo(map);
+  if(draft){
+    pin=L.circleMarker(draft,{radius:9,color:"#005e60",interactive:false}).addTo(map);
+    byId("pick-hint").hidden=true;byId("report").scrollIntoView({block:"center"});byId("kind").focus({preventScroll:true});
+  }
 });
 let receipt=crypto.randomUUID();
 async function showTicket(code){
@@ -80,7 +86,7 @@ openReceipt();window.addEventListener("hashchange",openReceipt);
 byId("report").onsubmit=async e=>{
   e.preventDefault();if(!draft || byId("save").disabled)return;
   byId("save").disabled=true;
-  const data={receipt,email:byId("email").value.trim(),street:byId("kind").value,text:byId("message").value.trim(),lat:draft.lat,lon:draft.lng};
+  const data={receipt,address:byId("report-address").value.trim(),email:byId("email").value.trim(),street:byId("kind").value,text:byId("message").value.trim(),lat:draft.lat,lon:draft.lng};
   try{
     const res=await fetch("/api/public/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
     if(!res.ok)throw Error(res.status===422?"Проверьте адрес почты и описание.":"Отправка не подтверждена. Попробуйте ещё раз.");
@@ -128,6 +134,7 @@ function refreshLayers(){
     const btn=document.querySelector('#layers button[data-layer="'+name+'"]');
     if(btn)btn.setAttribute("aria-pressed",String(on));
   }
+  byId("more-layers").textContent="Слои · "+shownLayers.size;
   const parts=Object.keys(LAYER_NOTE).filter(n=>shownLayers.has(n)).map(n=>LAYER_NOTE[n]);
   byId("layer-note").textContent=parts.length?parts.join(" · "):"Все слои выключены — включите нужный";
   byId("shift-panel").hidden=!shownLayers.has("fleet");
@@ -139,7 +146,9 @@ function selectLayer(name,on){
   if(want)shownLayers.add(name);else shownLayers.delete(name);
   refreshLayers();
 }
-for(const btn of document.querySelectorAll("#layers button"))btn.onclick=()=>selectLayer(btn.dataset.layer);
+const moreLayers=byId("more-layers");
+moreLayers.onclick=()=>{const opened=byId("layers").classList.toggle("expanded");moreLayers.setAttribute("aria-expanded",String(opened));};
+for(const btn of document.querySelectorAll("#layers button[data-layer]"))btn.onclick=()=>selectLayer(btn.dataset.layer);
 refreshLayers();
 
 
