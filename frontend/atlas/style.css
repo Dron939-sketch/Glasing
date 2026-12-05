@@ -17,3 +17,4 @@
 .picking header,.picking .card,.picking #layers,.picking .map-caption{display:none}.picking main{display:block;padding:0;margin:0}.picking #map{height:calc(100vh - 112px);min-height:180px}
 #report input,#report textarea{width:100%;font:inherit}#report textarea{min-height:5em}#ticket-result>*{display:block;margin:8px 0}
 #shift-panel{border-bottom:1px solid #d5e0dc;margin-bottom:16px;padding-bottom:12px}#shift-panel label{margin-top:10px}#shift-panel p{font-size:14px;margin:6px 0}#shift-trip{white-space:pre-line}.shift-icon{position:relative;text-align:center;font-size:22px}.shift-icon img{width:38px;height:28px}.shift-icon b{position:absolute;right:-7px;bottom:-4px;border-radius:8px;background:#173546;color:white;padding:1px 4px;font:600 10px/14px sans-serif}
+#crew-scene{width:100%;display:block;border-radius:12px;margin-top:12px}#crew-scene[hidden]{display:none}

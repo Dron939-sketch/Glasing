@@ -39,7 +39,7 @@ def address(p):
     return streets[q] if p==q else "ориентир — "+streets[q]
 
 shift=[]
-for group,(graph,count) in enumerate(zip(graphs,(10,5))):
+for group,(graph,count) in enumerate(zip(graphs,(10,))):
     usable = set().union(*(c for c in nx.connected_components(graph) if len(c)>=30))
     for i in range(count):
         angle = 2*math.pi*(i+.3)/count
@@ -52,5 +52,22 @@ for group,(graph,count) in enumerate(zip(graphs,(10,5))):
         assert len(path)>1 and distances[end]>50
         shift.append(dict(walk=bool(group),number=i+1,start=address(start),end=address(end),
                           points=[latlon(p) for p in path]))
+# Two mapped stops per crew. Snap platforms to the connected street network.
+stops=json.loads((atlas/"winter-detail.js").read_text(encoding="utf8").split("=",1)[1].strip().rstrip(";"))["stops"]
+roads=graphs[0].subgraph(max(nx.connected_components(graphs[0]),key=len))
+pairs=[("Уманская улица","Красная заря"),("Гостиница Советская","Музей боевой славы"),
+       ("Парк мира","Магазин «Спорттовары»"),("Школа № 24","Профилакторий"),
+       ("Автостанция «Старая Коломна»","Площадь Двух Революций")]
+def platform(name):
+    for n,la,lo in stops:
+        if n==name:
+            point=((lo+180)/360*scale,(1-math.asinh(math.tan(math.radians(la)))/math.pi)*scale/2)
+            return min(roads,key=lambda p:math.dist(p,point)),[la,lo]
+    raise ValueError(name)
+for i,(first,last) in enumerate(pairs,1):
+    a,pa=platform(first);b,pb=platform(last)
+    path=nx.shortest_path(roads,a,b,weight="weight")
+    assert len(path)>1
+    shift.append(dict(walk=True,number=i,start=first,end=last,platforms=[pa,pb],points=[latlon(p) for p in path]))
 (atlas/"shift-routes.js").write_text("const shiftRoutes="+json.dumps(shift,ensure_ascii=False,separators=(",",":"))+";\n",encoding="utf8")
 print([(r["number"],r["start"],r["end"]) for r in shift])

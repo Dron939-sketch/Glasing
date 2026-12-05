@@ -9,29 +9,42 @@ function startShift(){
     selector.add(new Option(name+(route.walk?" · 3 человека":""),String(index)));
     const color=route.walk?"#934caa":"#007c74";
     const path=L.polyline(coords,{color,weight:3,opacity:.52,dashArray:route.walk?"4 5":null}).addTo(fleetPreview);
-    const html=route.walk?"<span>👷</span>":'<img src="kamaz.svg" alt="">';
+    const html='<img src="'+(route.walk?"gazelle.svg":"kamaz.svg")+'" alt="">';
     const marker=L.marker(coords[0],{title:name,icon:L.divIcon({className:"shift-icon",html:html+"<b>"+(route.walk?"Б":"К")+route.number+"</b>",iconSize:[38,32],iconAnchor:[19,16]})}).addTo(fleetPreview);
     function choose(){selector.value=String(index);selectTrip();}
     path.on("click",choose);marker.on("click",choose);
-    return {route,coords,distance,name,path,marker,speed:route.walk?.78:3.3};
+    const platforms=L.layerGroup();
+    if(route.walk)route.platforms.forEach((p,k)=>{
+      L.circleMarker(p,{radius:6,color:"#fff",weight:2,fillColor:"#007a70",fillOpacity:1})
+        .bindTooltip(k?route.end:route.start,{permanent:true,direction:"top"}).addTo(platforms);
+    });
+    return {route,coords,distance,name,path,marker,platforms,speed:route.walk?5:3.3};
   });
   const area=L.latLngBounds(jobs.flatMap(job=>job.coords));
   function tick(){
     const now=Date.now()/1000;
     for(const [i,job] of jobs.entries()){
       const {coords,distance,speed,route}=job,total=distance[distance.length-1];
-      const phase=(now*speed+i*139)%(2*total),forward=phase<total;
-      const traveled=forward?phase:2*total-phase;
+      const drive=total/speed, service=route.walk?6*60:0, half=drive+service;
+      const phase=(now+i*139)%(2*half),forward=phase<half;
+      const elapsed=phase%half,cleaning=elapsed>=drive;
+      const progress=Math.min(total,elapsed*speed);
+      const traveled=forward?progress:total-progress;
       let j=1;while(j<distance.length-1 && distance[j]<traveled)j++;
       const fraction=(traveled-distance[j-1])/(distance[j]-distance[j-1]),a=coords[j-1],b=coords[j];
       const position=L.latLng(a.lat+(b.lat-a.lat)*fraction,a.lng+(b.lng-a.lng)*fraction);
-      job.marker.setLatLng(position);
+      if(cleaning)job.marker.setLatLng(route.platforms[forward?1:0]);else job.marker.setLatLng(position);
+      if(route.walk && job.cleaning!==cleaning){
+        const icon=job.marker.options.icon;
+        icon.options.html='<img src="'+(cleaning?"crew.svg":"gazelle.svg")+'" alt=""><b>Б'+route.number+'</b>';
+        job.marker.setIcon(icon);job.cleaning=cleaning;
+      }
       if(selector.value===String(i)){
         const remaining=forward?total-traveled:traveled;
-        panel.textContent=job.name+(route.walk?" · пешком, 3 лопаты":" · снегоочиститель")+
+        panel.textContent=job.name+(route.walk?(cleaning?" · ручная расчистка, 3 человека":" · переезд на Газели, 3 человека"):" · снегоочиститель")+
           "\nОткуда: "+(forward?route.start:route.end)+"\nКуда: "+(forward?route.end:route.start)+
-          "\nСейчас: "+position.lat.toFixed(5)+", "+position.lng.toFixed(5)+
-          "\nОсталось "+Math.round(remaining)+" м · около "+Math.ceil(remaining/speed/60)+" мин";
+          "\nСейчас: "+job.marker.getLatLng().lat.toFixed(5)+", "+job.marker.getLatLng().lng.toFixed(5)+
+          (cleaning?"\nОстановка «"+(forward?route.end:route.start)+"» · до выезда "+Math.ceil((half-elapsed)/60)+" мин":"\nОсталось "+Math.round(remaining)+" м · около "+Math.ceil(remaining/speed/60)+" мин");
       }
     }
   }
@@ -39,6 +52,7 @@ function startShift(){
     const chosen=selector.value;
     for(const [i,job] of jobs.entries()){
       const focus=chosen===String(i);
+      if(focus && job.route.walk)fleetPreview.addLayer(job.platforms);else fleetPreview.removeLayer(job.platforms);
       job.path.setStyle({weight:focus?6:3,opacity:chosen===""?.52:focus?.95:.15});
       job.marker.setOpacity(chosen===""||focus?1:.44);
       if(focus){job.path.bringToFront();job.marker.setZIndexOffset(1000);}else job.marker.setZIndexOffset(0);
@@ -46,6 +60,7 @@ function startShift(){
     const bounds=chosen===""?area:jobs[Number(chosen)].path.getBounds();
     map.fitBounds(bounds,{padding:[40,55],maxZoom:17,animate:false});
     panel.textContent=chosen===""?"Выберите машину или бригаду, чтобы увидеть направление, положение и время до конца участка.":"";
+    byId("crew-scene").hidden=chosen==="" || !jobs[Number(chosen)].route.walk;
     tick();
   }
   selector.onchange=selectTrip;selectTrip();setInterval(tick,2000);
