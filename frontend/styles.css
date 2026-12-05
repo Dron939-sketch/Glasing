@@ -88,3 +88,10 @@ body {
 /* оверрайды Leaflet */
 .leaflet-control-zoom { margin-right: 14px !important; margin-top: 14px !important; }
 .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 22px !important; border-radius: 12px !important; }
+
+/* Зимний вид спутника на главной карте: снимок Esri летний, фильтр уводит
+   его в холодный снежный тон. Фотография остаётся фотографией. */
+.leaflet-tile-pane .winter-tiles img,
+.winter-tiles {
+  filter: grayscale(.45) brightness(1.14) contrast(.9) saturate(.5) hue-rotate(-6deg);
+}

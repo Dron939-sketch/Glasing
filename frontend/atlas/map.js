@@ -5,7 +5,7 @@ const map=L.map("map",{minZoom:8,maxZoom:18,zoomSnap:.25});
 // Свои векторные слои (дороги, реки, дома) рисуем поверх полупрозрачно, чтобы
 // не спорить с фотографией, а дополнять её.
 const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
-  maxZoom:18,attribution:'Спутник: Esri, Maxar, Earthstar Geographics'
+  maxZoom:18,attribution:'Спутник: Esri, Maxar, Earthstar Geographics',className:'winter-tiles'
 }).addTo(map);
 const labels=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',{
   maxZoom:18,opacity:.9,attribution:'Подписи: CARTO, OpenStreetMap'

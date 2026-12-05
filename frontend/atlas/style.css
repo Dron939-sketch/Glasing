@@ -1,2 +1,10 @@
 *{box-sizing:border-box}body{margin:0;background:#eaf0f1;color:#152e37;font:16px/1.4 Inter,"Segoe UI",sans-serif}header{background:#152744;color:white;padding:16px max(16px,calc((100vw - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}h1,h2,p{margin:0}header h1{font-size:25px}header p{font-size:14px;color:#c5d5df}header a{color:white;font-size:14px}main{max-width:1200px;margin:12px auto;display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:12px;padding:0 12px}.atlas,.card{background:white;border-radius:16px;overflow:hidden}.card{padding:18px;align-self:start}#search,.scope{display:flex;gap:8px;padding:10px}.scope{flex-wrap:wrap}#query{min-width:0;flex:1}button,input,select{padding:9px 13px;border:1px solid #c5d7d4;border-radius:10px;font:inherit;color:inherit;background:white}button{cursor:pointer}button:disabled{opacity:.55;cursor:default}.primary{background:#006c63;color:white;border:0}#map{height:clamp(360px,70vh,850px);background:#f2f2e7}#notice,#point,.entry p{color:#496267;font-size:14px;margin:8px 0 12px}label,select{display:block;width:100%}#report,.entry{border-top:1px solid #d5e0dc;margin-top:12px;padding-top:12px}.entry button{margin:3px;font-size:14px}.entry h3{margin:0;font-size:16px}.target{cursor:crosshair!important}
 @media(max-width:720px){main{display:block;padding:0;margin:0}.atlas,.card{border-radius:0}#map{height:50svh}.card{border-radius:16px 16px 0 0}.scope button{font-size:14px}}
+
+/* Зимний вид спутника. Снимок Esri летний — зелень, тёмные крыши. Фильтр
+   уводит его в холодный снежный тон: меньше цветности, выше яркость,
+   лёгкий сдвиг в синеву. Фотография остаётся фотографией, но город
+   выглядит зимним. */
+.winter-tiles {
+  filter: grayscale(.45) brightness(1.14) contrast(.9) saturate(.5) hue-rotate(-6deg);
+}

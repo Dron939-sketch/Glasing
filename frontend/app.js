@@ -73,9 +73,33 @@
   }
 
   // ---------- карта ----------
+  // Мульти-подложка: спутник и схема переключаются, не теряя маркеры.
+  // Спутник получает «зимний» фильтр — он летний, а нужен снежный город.
   function initMap() {
     map = L.map('map', { zoomControl: true, attributionControl: false }).setView(KOLOMNA, 14);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+    var satellite = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, className: 'winter-tiles' }
+    );
+    var scheme = L.tileLayer(
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { maxZoom: 19 }
+    );
+    var labels = L.tileLayer(
+      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',
+      { maxZoom: 19, opacity: 0.9 }
+    );
+
+    satellite.addTo(map);
+    labels.addTo(map);
+
+    L.control.layers(
+      { 'Спутник (зима)': satellite, 'Схема': scheme },
+      { 'Подписи улиц': labels },
+      { position: 'topright', collapsed: false }
+    ).addTo(map);
+
     layers.vehicles = L.layerGroup().addTo(map);
     layers.plan = L.layerGroup().addTo(map);
   }
