@@ -414,9 +414,8 @@ body.resident{--accent:#325c92;--accent-strong:#234773;--accent-soft:#eaf0f8;--n
   .winter-margin{position:fixed;inset-block:0;width:calc((100% - 1366px)/2);display:flex;flex-direction:column;justify-content:space-around;align-items:center;overflow:hidden;pointer-events:none}
   .winter-margin.left{left:0}.winter-margin.right{right:0}
   .winter-margin i{display:block;width:min(78%,154px);height:min(19vh,160px);background:center/contain no-repeat}
-  .winter-margin span{font:italic 700 clamp(26px,3vw,52px)/.93 Georgia,serif;text-align:center;color:#fff4db;text-shadow:0 2px 6px #912534}
-  .winter-margin small{font-size:.54em;white-space:nowrap}
-  .winter-margin .local-tower{background-image:url(local-tower.webp)}
+  .winter-margin .local-wordmark{display:block;width:min(94%,248px);flex:none}
+  .local-wordmark img{display:block;width:100%;height:auto}
   .winter-margin .local-skates{background-image:url(local-skates.webp)}
   .winter-margin .local-bird{background-image:url(local-bird.webp)}
   .winter-margin .local-kalach{background-image:url(local-kalach.webp)}
