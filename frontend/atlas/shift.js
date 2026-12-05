@@ -56,9 +56,12 @@ function startShift(){
           (cleaning?"":" · "+job.progress+"% пути")+
           "\nОткуда: "+(forward?route.start:route.end)+"\nКуда: "+(forward?route.end:route.start)+
           "\nСейчас: "+job.marker.getLatLng().lat.toFixed(5)+", "+job.marker.getLatLng().lng.toFixed(5)+
-          (cleaning?"\nОстановка «"+(forward?route.end:route.start)+"» · до выезда "+Math.ceil((half-elapsed)/60)+" мин":"\nОсталось "+Math.round(remaining)+" м · около "+Math.ceil(remaining/speed/60)+" мин");
+          (cleaning?"\nОстановка «"+(forward?route.end:route.start)+"» · до выезда "+Math.ceil((half-elapsed)/60)+" мин":"\nДо конца маршрута: "+Math.round(remaining)+" м · около "+Math.ceil(remaining/speed/60)+" мин");
       }
     }
+    const cleaning=jobs.filter(job=>job.cleaning).length;
+    byId("shift-count").textContent="По расчёту: машин в пути — "+jobs.filter(job=>!job.route.walk).length+
+      ", бригад в переезде — "+(jobs.filter(job=>job.route.walk).length-cleaning)+", на остановках — "+cleaning+".";
   }
   function selectTrip(){
     const chosen=selector.value;
@@ -98,8 +101,8 @@ function startShift(){
     const cycle=Math.round((best.total/speed+service)*2/60);
     const here=best.job.marker.getLatLng().distanceTo([lat,lon]);
     return {
-      label:(best.route.walk?"Б":"К")+best.route.number,
-      kind:best.route.walk?"бригада ручной уборки":"снегоочиститель",
+      label:(best.job.role?.prefix||(best.route.walk?"Б":"К"))+best.route.number,
+      kind:best.route.walk?"бригада ручной уборки":best.job.role?.name||"снегоочиститель",
       distance:Math.round(best.distance),
       now:Math.round(here),
       cycle:cycle,

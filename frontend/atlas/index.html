@@ -6,15 +6,15 @@
 <meta property="og:title" content="Уборка рядом — карта уборки снега в Коломне">
 <meta property="og:description" content="Где техника сейчас, что в плане, когда убирали вашу улицу. Жалобы, волонтёры, рейтинг.">
 <meta property="og:image" content="crew-stop.webp">
-<link rel="stylesheet" href="all.css?v=sections3">
-<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=sections3"></script></head>
+<link rel="stylesheet" href="all.css?v=residentFlow4">
+<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=residentFlow4"></script></head>
 <body class="resident" data-section="map"><header class="civic-header"><div class="civic-region">Городской округ Коломна</div>
 <div class="civic-title"><h1>Уборка рядом</h1></div>
 <nav class="civic-menu" aria-label="Разделы сервиса"><button type="button" id="nav-map">Карта</button><button type="button" id="nav-sites">Участки уборки</button><button type="button" id="nav-ranking">Рейтинг волонтёров</button></nav></header>
 <main><section class="atlas"><form id="search"><input id="query" type="search" aria-label="Улица, дом, остановка или населённый пункт" placeholder="Улица, дом или остановка" autocomplete="off" required><button>Найти</button><button id="geo" type="button">Моё место</button></form>
 <div id="address-results" hidden aria-label="Результаты поиска"></div><p id="address-note" role="status"></p>
 <p id="street-info" hidden role="status"></p>
-<div class="map-actions"><button id="new" class="primary">Сообщить о проблеме</button><button id="vol-open">Я волонтёр</button></div><p id="pick-hint" hidden role="status"></p><div class="map-frame"><button id="legend-open" type="button" aria-haspopup="dialog" aria-controls="legend">Слои и вид</button>
+<div class="map-actions"><button id="new" class="primary">Сообщить о проблеме</button><button id="vol-open">Я волонтёр</button></div><div class="point-hint"><p id="pick-hint" hidden role="status"></p><button type="button" id="pick-cancel">Отменить выбор</button></div><div class="map-frame"><button id="legend-open" type="button" aria-haspopup="dialog" aria-controls="legend">Слои и вид</button>
 <div id="map" aria-label="Карта дорог, домов, рек и населённых пунктов округа"></div>
 <section id="place-sheet" aria-labelledby="place-title" hidden><button id="place-close" aria-label="Закрыть карточку">×</button><p id="place-headline" hidden></p><small id="place-kind"></small><h2 id="place-title" tabindex="-1"></h2><button id="place-expand" type="button" aria-expanded="false" aria-controls="place-work">Развернуть</button><div id="place-work" aria-live="polite"></div><button id="place-report" class="primary">Сообщить о проблеме здесь</button></section>
 <div class="map-caption" id="layer-note" role="status"></div></div>
@@ -22,7 +22,7 @@
 <section class="card"><section id="shift-panel"><h2>Смена на карте</h2>
 <p>Расчётная смена 24/7 · 10 машин, включая самосвал и пескоразбрасыватель, и 5 «Газелей» с бригадами ручной уборки</p>
 <div class="forecast"><div class="forecast-line"><img id="weather-icon" alt="" hidden width="60" height="60"><div><h3>Погода в Коломне</h3><p id="weather-info" role="status">Запрашиваем погоду…</p></div></div></div>
-<p id="shift-mode" class="shift-mode" role="status"></p><p id="workload"></p>
+<p id="shift-mode" class="shift-mode" role="status"></p><p id="workload"></p><p id="shift-count"></p>
 <label>Маршрут смены<select id="shift-unit"><option value="">Все машины и бригады</option></select></label><p id="shift-trip"></p><img id="crew-scene" hidden data-src="crew-stop.webp" alt="Бригада расчищает подход к остановке, рядом припаркована Газель"></section><h2>Помощь рядом</h2><p id="notice" role="status">Отметьте место на карте. Ответ диспетчера придёт на вашу почту.</p>
 
 <section id="site-list" hidden><h2 tabindex="-1">Участки уборки</h2><p>Выберите участок, чтобы узнать срок или подтвердить ту же проблему.</p><ul id="site-links"></ul></section><div id="near-sites" hidden></div><form id="report" hidden><label>Что случилось?<select id="kind"><option>Завален пешеходный подход</option><option>Снег на остановке</option><option>Не расчищена дорога</option></select></label>
@@ -35,20 +35,20 @@
 <label>Публичный псевдоним<input id="vol-name" maxlength="60" required></label><button class="primary" id="vol-begin" disabled>Начать уборку</button></form>
 <div id="vol-progress" hidden><p id="vol-stage"></p><a id="vol-link">Личная ссылка на эту работу</a>
 <form id="vol-proof"><p>Диспетчер увидит оба снимка. После проверки оригиналы удаляются. На карте появятся ваш псевдоним, участок и подтверждённая площадь.</p>
-<label>Ваше фото на месте уборки<input id="vol-portrait" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+<p>Оба снимка получит диспетчер. Фото участка останется в отчёте. Портрет появится на карте только с вашего разрешения.</p><label>Ваше фото на месте уборки<input id="vol-portrait" type="file" accept="image/jpeg,image/png,image/webp" required></label>
 <label>Фото очищенной территории<input id="vol-territory" type="file" accept="image/jpeg,image/png,image/webp" required></label>
-<label><input id="vol-public" type="checkbox"> Разрешаю после подтверждения показать небольшую копию моего фото на карте рядом с псевдонимом. Разрешение можно отозвать по личной ссылке.</label><label>Очищенная площадь, м²<input id="vol-area" type="number" min="1" max="1000000" step="1" required></label><button class="primary">Отправить на проверку</button></form>
+<label><input id="vol-public" type="checkbox"> Разрешаю после подтверждения показать небольшую копию моего фото на карте рядом с псевдонимом. Разрешение можно отозвать по личной ссылке.</label><label>Очищенная площадь, м²<input id="vol-area" aria-describedby="area-help" type="number" min="1" max="1000000" step="1" required></label><small id="area-help">Например, дорожка длиной 12 м и шириной 2 м — это 24 м².</small><button class="primary">Отправить на проверку</button></form>
 <button id="vol-hide" hidden>Отозвать разрешение на показ фото</button><button id="vol-refresh">Обновить статус</button><button id="vol-next" hidden>Начать другую работу</button></div>
 <p id="vol-msg" role="status"></p><button id="vol-close">Закрыть</button></dialog><dialog id="site-card"><p id="site-status"></p><h2 id="site-title">Участок уборки</h2><p id="site-plan"></p><p id="site-comment"></p><p id="site-count"></p>
 <form id="site-follow"><label>Почта для новостей участка<input type="email" id="site-email" required maxlength="254"></label>
 <button type="submit" class="primary">Следить за участком</button><button type="submit" value="confirm">У меня та же проблема</button></form>
 <p id="site-feedback" role="status"></p><button id="site-close">Закрыть</button></dialog>
-<dialog id="subscription"><h2>Подписка на уборку участка</h2><p id="sub-note">Подтвердите получение писем о статусе и сроках работ на этом участке.</p><button id="sub-yes">Подтвердить подписку</button><button id="sub-no">Отписаться</button><button id="sub-close">Закрыть</button></dialog><dialog id="legend" aria-labelledby="legend-title"><h2 id="legend-title">Слои и вид</h2><div id="layer-options"><button type="button" data-layer="fleet" aria-pressed="false"><img src="kamaz-winter.webp" alt=""><span><strong>Техника</strong><small>Машины и маршруты смены</small></span></button>
+<dialog id="subscription"><h2>Подписка на уборку участка</h2><p id="sub-note">Подтвердите получение писем о статусе и сроках работ на этом участке.</p><button id="sub-yes">Подтвердить подписку</button><button id="sub-no">Отписаться</button><button id="sub-close">Закрыть</button></dialog><dialog id="legend" aria-labelledby="legend-title"><div class="dialog-bar"><h2 id="legend-title">Слои и вид</h2><button id="legend-close" type="button">Закрыть</button></div><div id="layer-options"><button type="button" data-layer="fleet" aria-pressed="false"><img src="kamaz-winter.webp" alt=""><span><strong>Техника</strong><small>Машины и маршруты смены</small></span></button>
 <button type="button" data-layer="brigades" aria-pressed="false"><img src="crew-winter.webp" alt=""><span><strong>Бригады</strong><small>Ручная уборка</small></span></button>
 <button type="button" data-layer="volunteers" aria-pressed="false"><img src="volunteer-winter.webp" alt=""><span><strong>Волонтёры</strong><small>Участки и точки сбора</small></span></button>
 <button type="button" data-layer="reports" aria-pressed="false"><span aria-hidden="true" class="layer-symbol reports">●</span><span><strong>Обращения</strong><small>Заявки жителей</small></span></button>
 <button type="button" data-layer="skips" aria-pressed="false"><span aria-hidden="true" class="layer-symbol skips">!</span><span><strong>Пропуски</strong><small>Дворы, где уборку перенесли</small></span></button>
-<button type="button" data-layer="cameras" aria-pressed="false"><span aria-hidden="true" class="layer-symbol cameras">📷</span><span><strong>Камеры</strong><small>Точки обзора</small></span></button>
+<a class="camera-source" href="https://kolomnagrad.ru/web_cams.html" target="_blank" rel="noopener noreferrer"><span aria-hidden="true" class="layer-symbol cameras">📷</span><span><strong>Камеры</strong><small>На сайте города ↗</small></span></a>
 <button type="button" data-layer="landmarks" aria-pressed="true"><img src="poi-fortress.webp" alt=""><span><strong>Ориентиры</strong><small>Школы, музеи и здания города</small></span></button></div><label>Фон карты<select id="background" aria-label="Фон карты"><option value="auto">Авто · день и ночь</option><option value="winter">Зимний день</option><option value="night">Зимняя ночь</option><option value="satellite">Спутник</option></select></label><details><summary>Обозначения на карте</summary><ul class="legend-list">
 <li><img src="kamaz-winter.webp" alt="" width="40"> <b>К1–К10</b> — КамАЗы с отвалом, песком и щёткой</li>
 <li><img src="gazelle-winter.webp" alt="" width="34"> <b>Б1–Б5</b> — Газель с бригадой ручной уборки</li>
@@ -59,4 +59,4 @@
 <li><span class="legend-line"></span> маршрут смены: зелёный — техника, сиреневый — ручная уборка</li>
 </ul>
 <p>Цифра на метке — номер машины или бригады. Нажмите на метку: увидите состояние, маршрут и время.</p>
-</details><button id="legend-close">Закрыть</button></dialog></body></html>
+</details></dialog></body></html>

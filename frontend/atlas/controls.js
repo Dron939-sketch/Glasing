@@ -25,6 +25,17 @@ function nearestStreetName(lat, lon) {
   return best && best.d < 700 * 700 ? best.name : "";
 }
 
+function pointLandmark(point){
+  let nearby=null;
+  for(const [name,lat,lon] of winterDetail.stops){
+    const meters=point.distanceTo([lat,lon]);
+    if(meters<=80 && (!nearby||meters<nearby.meters))nearby={name,meters};
+  }
+  if(nearby)return "У остановки «"+nearby.name+"»";
+  const street=nearestStreetName(point.lat,point.lng);
+  return street?"Рядом с улицей · "+street:"";
+}
+
 function setGeoNote(text) {
   const note = byId("street-info");
   if (!note) return;

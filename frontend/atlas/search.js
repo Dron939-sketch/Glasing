@@ -111,7 +111,12 @@ function showStreet(item, query) {
   } else {
     note.textContent = name + " · маршрут смены не проходит рядом. Сообщите о проблеме, если двор не убран.";
   }
-  if (query) note.textContent = note.textContent + " · запрос: " + query;
+  note.append(document.createElement("br"),button("Указать место на этой улице",()=>{
+    volunteerPicking=false;
+    editor(true);
+    byId("report-address").value=name;
+    byId("pick-hint").textContent="Укажите на карте место, где нужна уборка.";
+  }));
 }
 
 /* Ищем и уточняем сообщение, если улицы нет в данных. */

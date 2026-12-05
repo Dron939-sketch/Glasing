@@ -131,3 +131,23 @@ body:is([data-section=sites],[data-section=ranking]) .atlas,
 body:is([data-section=sites],[data-section=ranking]) .card>:not(#site-list):not(#leaders){display:none}
 #site-list[hidden],#leaders[hidden]{display:none}
 body[data-section=ranking] #leaders{margin:0;border:0;padding:0}
+.map-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#layer-options .camera-source{display:flex;align-items:center;gap:6px;padding:7px;border:1px solid #c5d7d4;border-radius:10px;color:#234255;text-decoration:none}
+#layer-options .camera-source:hover{text-decoration:underline}
+#area-help{display:block;margin:0 0 12px}
+#street-info button{margin-top:6px}
+.resident dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain}
+.resident button:focus-visible,.resident a:focus-visible{outline:3px solid #03749b;outline-offset:2px}
+@media(max-width:820px){.map-actions{position:static}.resident .card,.resident .atlas{min-width:0}}
+@media(pointer:coarse){.resident button,.resident summary,#layer-options a{min-height:44px}#layer-options button,#layer-options a{line-height:1.2}}
+@media(max-width:390px){.resident .civic-menu button{min-width:0;padding-inline:5px}.resident #search{flex-wrap:wrap}.resident #query{min-width:110px}#place-close{min-width:40px}.resident .leaflet-popup-content{max-width:calc(100vw - 94px);overflow-wrap:anywhere}}
+@media(max-height:500px){.resident #map{min-height:265px}.resident .map-actions{position:static}}
+.point-hint{display:flex;align-items:center;gap:8px;padding:4px 10px}.point-hint:has(#pick-hint[hidden]){display:none}.point-hint #pick-hint{margin:0;flex:1}.point-hint button{flex:none}.resident #vol-dialog input[type=file]{min-width:0;font-size:14px}.resident .leaflet-popup-content{overflow-wrap:anywhere}
+.dialog-bar{position:sticky;top:-1px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:white;padding-block:4px;margin-bottom:8px}#legend .dialog-bar h2{margin:0}@media(max-width:540px){.resident .map-caption{display:none}.resident #search{display:grid;grid-template-columns:minmax(0,1fr) auto}.resident #search #query{min-width:0}.resident #search #geo{grid-column:1/-1;justify-self:start;padding:4px 10px;min-height:34px}.resident #legend{padding:12px}.resident .leaflet-control-zoom a{min-width:34px;min-height:34px;line-height:34px}}
+
+.street-choices{border:1px solid #bfd4d4;border-radius:10px;max-height:164px;overflow-y:auto;margin-bottom:8px}.street-choices[hidden]{display:none}.street-choices button{display:block;text-align:left;width:100%;border:0;border-bottom:1px solid #e3eded;border-radius:0;padding:9px 12px}#vol-dialog .street-choices button{margin:0}.street-choices button:is(:hover,:focus-visible){background:#e6f4ee}
+.civic-title{position:relative;isolation:isolate;overflow:hidden;background:#edf4f6;min-height:96px;display:flex;align-items:center}
+.civic-title:before{content:"";position:absolute;z-index:-1;inset:0 max(0px,calc((100vw - 1260px)/2)) 0 auto;width:min(79vw,950px);background:url("kolomna-river.webp") center 49%/cover no-repeat;mask-image:linear-gradient(90deg,transparent,#000 27%,#000 95%,transparent)}
+.civic-title h1{color:#18384a;text-shadow:0 1px 8px #f8fbfc}
+.resident:has(.night-view) .civic-title{background:#1e3548}.resident:has(.night-view) .civic-title:before{filter:brightness(.70) saturate(.8)}.resident:has(.night-view) .civic-title h1{color:#f4f9fc;text-shadow:0 1px 6px #142837}
+@media(max-width:720px){.civic-title{min-height:64px}.civic-title:before{width:63%;background-position:70% 50%}}

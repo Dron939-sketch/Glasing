@@ -101,6 +101,9 @@ async function openVolunteer(){
 }
 byId("vol-open").onclick=()=>{if(placing)editor(false);openVolunteer();};
 byId("vol-close").onclick=()=>volunteerDialog.close();
+byId("pick-cancel").onclick=()=>{
+  if(volunteerPicking)openVolunteer();else editor(false);
+};
 byId("vol-pick").onclick=()=>{
   volunteerDialog.close();volunteerPicking=true;
   byId("pick-hint").textContent="Нажмите на место, где будете чистить снег.";byId("pick-hint").hidden=false;
@@ -109,7 +112,12 @@ byId("vol-pick").onclick=()=>{
 map.on("click",e=>{
   if(!volunteerPicking)return;
   if(!inDistrict(e.latlng.lat,e.latlng.lng)){byId("pick-hint").textContent="Выберите участок внутри городского округа.";return;}
-  volunteerPoint=e.latlng;byId("vol-point").textContent="Выбрано: "+volunteerPoint.lat.toFixed(5)+", "+volunteerPoint.lng.toFixed(5);
+  e.volunteerSelection=true;
+  volunteerPoint=e.latlng;
+  const landmark=pointLandmark(volunteerPoint), field=byId("vol-site");
+  if(!field.value||field.value===field.dataset.suggestion)field.value=landmark;
+  field.dataset.suggestion=landmark;
+  byId("vol-point").textContent=landmark||"Точка выбрана. Впишите ближайший ориентир.";
   byId("vol-begin").disabled=false;openVolunteer();
 });
 byId("vol-start").onsubmit=async e=>{

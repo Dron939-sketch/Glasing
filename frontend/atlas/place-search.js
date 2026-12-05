@@ -52,14 +52,56 @@ async function remoteSearch(query){
     });
   }catch{return [];}
 }
+const streetRecords=addressBook.filter(p=>p.kind==="Улица");
+function streetMatches(words){
+  const matches=streetRecords.filter(row=>words.every(w=>row.words.some(term=>term.startsWith(w))));
+  const common=["ленина","лесная"];
+  function priority(row){
+    if(words.length!==1||words[0]!=="л")return common.length;
+    const i=common.findIndex(term=>row.words.includes(term));
+    return i<0?common.length:i;
+  }
+  return matches.sort((a,b)=>priority(a)-priority(b)||a.title.localeCompare(b.title,"ru")).slice(0,8);
+}
+function manualStreetSuggestions(id){
+  const input=byId(id),list=document.createElement("div");
+  list.className="street-choices";list.id=id+"-choices";list.hidden=true;
+  input.closest("label").after(list);input.autocomplete="off";
+  input.setAttribute("aria-controls",list.id);
+  function close(){list.hidden=true;list.replaceChildren();}
+  input.addEventListener("input",()=>{
+    close();const words=searchWords(input.value);
+    if(!words.length)return;
+    for(const row of streetMatches(words)){
+      const choice=button(row.title,()=>{input.value=row.title;close();input.focus();});
+      list.append(choice);
+    }
+    list.hidden=!list.childElementCount;
+  });
+  input.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&!list.hidden){e.preventDefault();close();}
+    if(e.key==="ArrowDown"&&!list.hidden){e.preventDefault();list.firstChild.focus();}
+  });
+  list.addEventListener("keydown",e=>{
+    if(e.key==="Escape"){e.preventDefault();close();input.focus();}
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+      e.preventDefault();(e.key==="ArrowDown"?e.target.nextElementSibling:e.target.previousElementSibling||input)?.focus();
+    }
+  });
+  function blur(e){if(e.relatedTarget!==input&&!list.contains(e.relatedTarget))close();}
+  input.addEventListener("focusout",blur);list.addEventListener("focusout",blur);
+}
+manualStreetSuggestions("report-address");manualStreetSuggestions("vol-site");
 function hideSuggestions(){searchSerial++;candidates=[];placeResults.hidden=true;placeResults.replaceChildren();}
 async function searchPlaces(submitted=false){
   const serial=++searchSerial,query=placeQuery.value.trim(),words=searchWords(query);
   if(!words.length){hideSuggestions();byId("address-note").textContent="";return;}
-  byId("address-note").textContent=houseReady?"":"Загружаем адреса…";
-  await loadHouses();if(serial!==searchSerial)return;
+  const streetFirst=words.length===1&&words[0].length<=2&&!/\d/u.test(query)&&!/остановк/iu.test(query);
+  byId("address-note").textContent=houseReady||streetFirst?"":"Загружаем адреса…";
+  if(!streetFirst)await loadHouses();if(serial!==searchSerial)return;
   const stopOnly=/остановк/iu.test(query);
-  candidates=addressBook.filter(row=>(!stopOnly||row.kind==="Остановка")&&words.every(w=>row.words.some(term=>
+  const shortList=streetFirst?streetMatches(words):[];
+  candidates=shortList.length?shortList:addressBook.filter(row=>(!stopOnly||row.kind==="Остановка")&&words.every(w=>row.words.some(term=>
     /^\d/u.test(w)?term===w:term.startsWith(w))))
     .sort((a,b)=>Number(normalize(b.title)===normalize(query))-Number(normalize(a.title)===normalize(query))||a.words.length-b.words.length||a.title.localeCompare(b.title,"ru")).slice(0,10);
   // Если в справочнике пусто — спрашиваем OSM: иначе школы и поликлиники не находятся.
@@ -78,7 +120,7 @@ async function searchPlaces(submitted=false){
     choice.append(label);placeResults.append(choice);
   }
   placeResults.hidden=!candidates.length;
-  byId("address-note").textContent=!houseReady?"Справочник домов недоступен. Можно выбрать место на карте.":candidates.length?"":"Совпадений нет. Уточните адрес или выберите точку на карте.";
+  byId("address-note").textContent=!houseReady&&!streetFirst?"Справочник домов недоступен. Можно выбрать место на карте.":candidates.length?"":"Совпадений нет. Уточните адрес или выберите точку на карте.";
 }
 placeQuery.onfocus=loadHouses;placeQuery.oninput=()=>searchPlaces();
 byId("search").onsubmit=e=>{e.preventDefault();searchPlaces(true);};
@@ -101,7 +143,7 @@ function selectPlace(place){
   map.setView(map.unproject(map.project(point,zoom).add(offset),zoom),zoom,{animate:false});
   selectionPin=L.circleMarker(point,{radius:10,weight:3,color:"#113d59",fillColor:"#fff",fillOpacity:.9,interactive:false}).addTo(map);
   byId("place-kind").textContent=place.kind;byId("place-title").textContent=place.title;
-  sheet.hidden=false;renderPlaceWork();byId("map").scrollIntoView({block:"center"});
+  sheet.hidden=false;renderPlaceWork();renderRouteLine();byId("map").scrollIntoView({block:"center"});
   byId("place-title").focus({preventScroll:true});
 }
 function renderPlaceWork(){
@@ -143,7 +185,7 @@ byId("place-report").onclick=()=>{
 };
 for(const id of ["new","vol-open","whole","city","ozery"])byId(id).addEventListener("click",closePlace);
 map.on("click",e=>{
-  if(placing||volunteerPicking||document.body.classList.contains("picking")||map.getZoom()<14)return;
+  if(e.volunteerSelection||placing||volunteerPicking||document.body.classList.contains("picking")||map.getZoom()<14)return;
   const nearest=winterDetail.stops.map(([title,lat,lon])=>({title,lat,lon,d:e.latlng.distanceTo([lat,lon])})).sort((a,b)=>a.d-b.d)[0];
   if(nearest&&nearest.d<25)selectPlace({...nearest,kind:"Остановка"});
   else selectPlace(record("Выбранная точка","Участок карты",e.latlng.lat,e.latlng.lng));
@@ -158,11 +200,11 @@ function renderRouteLine(){
     if(routeLine){routeLine.remove();routeLine=null;}
     return;
   }
-  if(!routeLine){routeLine=document.createElement("p");routeLine.className="place-route";box.append(routeLine);}
+  if(!routeLine||routeLine.parentNode!==box){routeLine=document.createElement("p");routeLine.className="place-route";box.append(routeLine);}
   if(typeof streetPassInfo!=="function"){routeLine.textContent="";return;}
   const info=streetPassInfo(currentPlace.lat,currentPlace.lon);
   routeLine.textContent=info
-    ?"Рядом маршрут "+info.label+" ("+info.kind+") · сейчас в "+info.now+" м · круг "+info.cycle+" мин"
+    ?"Рядом расчётный маршрут "+info.label+" ("+info.kind+") · сейчас в "+info.now+" м · круг "+info.cycle+" мин"
     :"Маршрут смены рядом не проходит. Если двор не убран — сообщите о проблеме.";
 }
 setInterval(renderRouteLine,5000);

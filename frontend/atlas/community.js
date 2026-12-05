@@ -46,6 +46,7 @@ let pin=null;
    сам и человек не понимает, почему на карте появились чужие заявки. */
 let reportsWasOff=false;
 function editor(on){
+  if(on&&!placing)byId("report-address").value="";
   placing=on;draft=null;
   if(pin){pin.remove();pin=null;}
   byId("report").hidden=!on;byId("new").hidden=on;byId("save").disabled=true;
@@ -63,7 +64,7 @@ function editor(on){
   }
 }
 byId("new").onclick=()=>{volunteerPicking=false;editor(true);};
-byId("move-point").onclick=()=>byId("map").scrollIntoView({block:"center"});byId("cancel").onclick=()=>editor(false);
+byId("move-point").onclick=()=>editor(true);byId("cancel").onclick=()=>editor(false);
 map.on("click",e=>{
   if(!placing)return;
   if(pin){pin.remove();pin=null;}
@@ -71,6 +72,7 @@ map.on("click",e=>{
   byId("save").disabled=!draft;
   byId("point").textContent=draft?"Выбрано: "+draft.lat.toFixed(5)+", "+draft.lng.toFixed(5):"Точка за границей округа. Выберите другой участок.";
   if(draft){
+    if(!byId("report-address").value)byId("report-address").value=pointLandmark(draft);
     pin=L.circleMarker(draft,{radius:9,color:"#005e60",interactive:false}).addTo(map);
     byId("pick-hint").hidden=true;byId("report").scrollIntoView({block:"center"});byId("kind").focus({preventScroll:true});
   }
@@ -127,7 +129,7 @@ const LAYERS={
   fleet:[fleetPreview,publicFleet],
   brigades:[publicBrigades],
   volunteers:[publicVolunteers],
-  cameras:[camerasGroup],
+
   reports:[markers],
   skips:[skipsGroup]
 };
