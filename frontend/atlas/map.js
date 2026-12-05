@@ -1,14 +1,14 @@
 "use strict";
 // Solar elevation at the centre of Kolomna; UTC milliseconds are independent of browser timezone.
-function kolomnaNight(time){
+function kolomnaNight(time,lat=55.09,lon=38.78){
   const rad=Math.PI/180,days=time/86400000-10957.5;
   const angle=(357.529+0.98560028*days)*rad;
   const longitude=(280.459+0.98564736*days+1.915*Math.sin(angle)+0.020*Math.sin(2*angle))*rad;
   const tilt=(23.439-0.00000036*days)*rad;
   const declination=Math.asin(Math.sin(tilt)*Math.sin(longitude));
   const ascension=Math.atan2(Math.cos(tilt)*Math.sin(longitude),Math.cos(longitude));
-  const hourAngle=(280.46061837+360.98564736629*days+38.78)*rad-ascension;
-  const latitude=55.09*rad;
+  const hourAngle=(280.46061837+360.98564736629*days+lon)*rad-ascension;
+  const latitude=lat*rad;
   return Math.sin(latitude)*Math.sin(declination)+Math.cos(latitude)*Math.cos(declination)*Math.cos(hourAngle)<Math.sin(-0.833*rad);
 }
 const viewSelector=document.getElementById("background");

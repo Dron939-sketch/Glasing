@@ -219,7 +219,7 @@ function startShift(){
   function weather(){
     if(!latest || Math.abs(Date.now()-latest.time*1000)>7200000){
       setWeatherSpeed(1);
-      byId("weather-icon").hidden=true;byId("shift-mode").textContent="Статус — уточняется";byId("shift-mode").className="shift-mode";
+      byId("weather-icon").hidden=true;byId("weather-glyph").hidden=true;byId("shift-mode").textContent="Статус — уточняется";byId("shift-mode").className="shift-mode";
       info.textContent="Свежие данные о погоде пока недоступны.";byId("weather-temp").textContent="";byId("load-track").hidden=true;load.textContent="Нет данных";return;
     }
     const [temp,code,snow]=[latest.temperature_2m,latest.weather_code,latest.snowfall];
@@ -227,9 +227,19 @@ function startShift(){
     let condition=({0:"ясно",1:"преимущественно ясно",2:"переменная облачность",3:"пасмурно",45:"туман",48:"изморозь"})[code]||"осадки";
     if(snowy)condition=[75,86].includes(code)?"сильный снег":"снег";
     else if(icy)condition="переохлаждённые осадки";else if(code>=95)condition="гроза";else if(code>=51&&code<=57)condition="морось";else if(code>=61&&code<=82)condition="дождь";
-    const symbol=icy?"ice":snowy?([75,86].includes(code)||snow>=.4?"heavy":"snow"):code<=3?"dry":null;
-    const glyph=byId("weather-icon");glyph.hidden=!symbol;
+    const place=geo.places.find(p=>p[0]===(territory||"Коломна"));
+    const night=kolomnaNight(Date.now(),place[2],place[3]);
+    const symbol=icy?"ice":snowy?([75,86].includes(code)||snow>=.4?"heavy":"snow"):
+      !night&&(code===1||code===2)?"dry":null;
+    const glyph=byId("weather-icon"),emoji=byId("weather-glyph");
+    glyph.hidden=!symbol;emoji.hidden=Boolean(symbol);
     if(symbol)glyph.src="weather-"+symbol+".webp";
+    else if(code===45||code===48)emoji.textContent="🌫️";
+    else if(code===0)emoji.textContent=night?"🌙":"☀️";
+    else if(code===1||code===2)emoji.textContent="☁️🌙";
+    else if(code>=95)emoji.textContent="⛈️";
+    else if(code>=51&&code<=82)emoji.textContent="🌧️";
+    else emoji.textContent="☁️";
     const pct=snowy?([75,86].includes(code)||snow>=.4?95:75):icy?80:temp<=0&&code>=51?60:35;
     const modeBadge=byId("shift-mode");
     if(modeBadge){

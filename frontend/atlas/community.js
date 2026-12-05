@@ -44,9 +44,12 @@ let pin=null;
 /* Слой обращений включаем на время заполнения заявки. Если он был выключен,
    после закрытия формы возвращаем как было — иначе интерфейс меняет состояние
    сам и человек не понимает, почему на карте появились чужие заявки. */
-let reportsWasOff=false;
+let reportsWasOff=false,autoAddress='';
 function editor(on){
-  if(on&&!placing)byId("report-address").value="";
+  if(on&&!placing){byId("report-address").value="";autoAddress="";}
+  if(on&&!placing)reportsWasOff=!shownLayers.has("reports");
+  document.body.classList.toggle("reporting",on);
+  byId("report-feedback").textContent="";
   placing=on;draft=null;
   if(pin){pin.remove();pin=null;}
   byId("report").hidden=!on;byId("new").hidden=on;byId("save").disabled=true;
@@ -55,7 +58,6 @@ function editor(on){
   byId("pick-hint").hidden=!on;
   if(on)byId("pick-hint").textContent="Нажмите на участок, где нужна уборка.";
   if(on){
-    reportsWasOff=!shownLayers.has("reports");
     selectLayer("reports",true);
     byId("map").scrollIntoView({block:"center"});
   }else if(reportsWasOff){
@@ -72,9 +74,10 @@ map.on("click",e=>{
   byId("save").disabled=!draft;
   byId("point").textContent=draft?"Выбрано: "+draft.lat.toFixed(5)+", "+draft.lng.toFixed(5):"Точка за границей округа. Выберите другой участок.";
   if(draft){
-    if(!byId("report-address").value)byId("report-address").value=pointLandmark(draft);
+    const address=byId("report-address");
+    if(!address.value||address.value===autoAddress){autoAddress=pointLandmark(draft);address.value=autoAddress;}
     pin=L.circleMarker(draft,{radius:9,color:"#005e60",interactive:false}).addTo(map);
-    byId("pick-hint").hidden=true;byId("report").scrollIntoView({block:"center"});byId("kind").focus({preventScroll:true});
+    byId("pick-hint").hidden=true;byId("report").scrollIntoView({block:"start"});byId("kind").focus({preventScroll:true});
   }
 });
 let receipt=crypto.randomUUID();
@@ -99,7 +102,7 @@ function openReceipt(){
 openReceipt();window.addEventListener("hashchange",openReceipt);
 byId("report").onsubmit=async e=>{
   e.preventDefault();if(!draft || byId("save").disabled)return;
-  byId("save").disabled=true;
+  byId("save").disabled=true;byId("report-feedback").textContent="Отправляем обращение…";
   const data={receipt,address:byId("report-address").value.trim(),email:byId("email").value.trim(),street:byId("kind").value,text:byId("message").value.trim(),lat:draft.lat,lon:draft.lng};
   try{
     const res=await fetch("/api/public/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
@@ -109,8 +112,8 @@ byId("report").onsubmit=async e=>{
     loadPublicSites();
     const point=L.circleMarker([data.lat,data.lon],{color:"#ad670a",radius:8}).bindTooltip("Заявка №"+result.id).addTo(markers);
     point.on("click",()=>showTicket(result.receipt));
-    receipt=crypto.randomUUID();editor(false);byId("report").reset();await showTicket(result.receipt);
-  }catch(err){byId("notice").textContent=err.message;byId("save").disabled=!draft;}
+    receipt=crypto.randomUUID();editor(false);byId("report").reset();await showTicket(result.receipt);byId("ticket-result").scrollIntoView({block:"center"});
+  }catch(err){byId("report-feedback").textContent=err instanceof TypeError?"Связь прервалась. Проверьте интернет и нажмите «Отправить диспетчеру» ещё раз.":err.message;byId("save").disabled=!draft;}
 };
 renderReports();
 

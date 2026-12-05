@@ -425,3 +425,13 @@ body.resident{--accent:#325c92;--accent-strong:#234773;--accent-soft:#eaf0f8;--n
 .season-tree{aspect-ratio:231/354;background-size:692.641% auto;background-position:3.944% 31.136%}
 .season-mitten{aspect-ratio:270/240;background-size:592.593% auto;background-position:59.023% 2.424%}
 .season-heart{aspect-ratio:365/388;background-size:328.767% auto;background-position:72.216% 45.296%}
+
+#weather-glyph{display:inline-flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;font:32px/1 "Apple Color Emoji","Segoe UI Emoji",sans-serif;white-space:nowrap;letter-spacing:-.24em;padding-right:.24em}
+#weather-glyph[hidden],#weather-icon[hidden]{display:none}
+#report-feedback:empty{display:none}
+@media(max-width:720px){
+  .reporting #shift-panel{display:none}
+  #report{scroll-margin-top:16px}
+  #report button,#pick-cancel{min-height:44px}
+  #report input,#report select,#report textarea{font-size:16px}
+}
