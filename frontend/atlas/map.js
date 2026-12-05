@@ -35,22 +35,18 @@ const DistrictLayer=L.GridLayer.extend({createTile(coords){
   tile.width=tile.height=256*ratio;
   const ctx=tile.getContext("2d");ctx.scale(ratio,ratio);ctx.lineJoin=ctx.lineCap="round";
   const unit=2**(16-coords.z),left=coords.x*256*unit,top=coords.y*256*unit,right=left+256*unit,bottom=top+256*unit;
+  winterGround(ctx);
+  const pad=16*unit;
   const found=new Set();
-  for(let x=Math.floor(left/cell);x<=Math.floor(right/cell);x++)for(let y=Math.floor(top/cell);y<=Math.floor(bottom/cell);y++){
-    for(const f of buckets.get(bucket(x,y))||[])if(f.z<=coords.z&&f.xmax>=left&&f.xmin<=right&&f.ymax>=top&&f.ymin<=bottom)found.add(f);
+  for(let x=Math.floor((left-pad)/cell);x<=Math.floor((right+pad)/cell);x++)for(let y=Math.floor((top-pad)/cell);y<=Math.floor((bottom+pad)/cell);y++){
+    for(const f of buckets.get(bucket(x,y))||[])if(f.z<=coords.z&&f.xmax>=left-pad&&f.xmin<=right+pad&&f.ymax>=top-pad&&f.ymin<=bottom+pad)found.add(f);
   }
   const labels=[];
+  const houses=[];
   for(const f of found){
+    if(f.group==="buildings"){houses.push(f);continue;}
     const p=f.points;ctx.beginPath();ctx.moveTo((p[0]-left)/unit,(p[1]-top)/unit);
     for(let i=2;i<p.length;i+=2)ctx.lineTo((p[i]-left)/unit,(p[i+1]-top)/unit);
-    if(f.group==="buildings"){
-      ctx.save();
-      ctx.shadowColor="rgba(53,75,99,.35)";
-      ctx.shadowBlur=2;ctx.shadowOffsetX=2;ctx.shadowOffsetY=3;
-      ctx.fillStyle="#f8fafc";ctx.fill();ctx.restore();
-      ctx.strokeStyle="#b7c2d0";ctx.lineWidth=.8;ctx.stroke();
-      continue;
-    }
     ctx.strokeStyle=f.group==="water"?"#98c3d4":f.z<=10?"#a3b3c3":f.z===12?"#bdc8d3":"#d3dae2";
     ctx.lineWidth=f.group==="water"?(f.type==="river"?3:1.2):coords.z>=15?(f.z<=12?7:3.5):f.z<=10?2.3:1.35;ctx.stroke();
     if(f.group==="roads" && coords.z>=15){
@@ -61,6 +57,8 @@ const DistrictLayer=L.GridLayer.extend({createTile(coords){
       if(x>65&&x<191&&y>16&&y<240&&!labels.some(l=>Math.abs(l.y-y)<25||l.name===f.name))labels.push({x,y,name:f.name});
     }
   }
+  houses.sort((a,b)=>a.ymax-b.ymax || a.xmin-b.xmin);
+  for(const house of houses)drawWinterHouse(ctx,house,left,top,unit);
   ctx.font="11px Segoe UI, sans-serif";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#f5f8fc";ctx.fillStyle="#435356";
   for(const l of labels){ctx.strokeText(l.name,l.x,l.y);ctx.fillText(l.name,l.x,l.y);}
   return tile;

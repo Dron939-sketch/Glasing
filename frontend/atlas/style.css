@@ -15,3 +15,4 @@
 #leaders{margin:18px 0}#ranks{list-style:none;padding:0}#ranks button{width:100%;text-align:left;margin:3px 0}
 @media(max-width:440px){#layers{gap:3px}#layers button{font-size:12px;padding:8px}}
 .picking header,.picking .card,.picking #layers,.picking .map-caption{display:none}.picking main{display:block;padding:0;margin:0}.picking #map{height:calc(100vh - 112px);min-height:180px}
+#report input,#report textarea{width:100%;font:inherit}#report textarea{min-height:5em}#ticket-result>*{display:block;margin:8px 0}

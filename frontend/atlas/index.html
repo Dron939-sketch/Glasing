@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Карта округа · Уборка рядом</title>
 <link rel="stylesheet" href="../vendor/leaflet/leaflet.css"><link rel="stylesheet" href="style.css">
-<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="geography.js"></script><script defer src="map.js"></script><script defer src="community.js"></script><script defer src="dispatch.js"></script></head>
+<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="geography.js"></script><script defer src="winter.js"></script><script defer src="map.js"></script><script defer src="community.js"></script><script defer src="dispatch.js"></script></head>
 <body><header><div><h1>Уборка рядом</h1><p>Городской округ Коломна</p></div><a href="../demo/index.html">Демо уборки ↗</a></header>
 <main><section class="atlas"><form id="search"><input list="names" id="query" aria-label="Населённый пункт" placeholder="Найти населённый пункт" required><datalist id="names"></datalist><button>Найти</button></form>
 <div class="map-frame"><nav id="layers" aria-label="Слои карты">
@@ -11,9 +11,9 @@
 <div id="map" aria-label="Карта дорог, домов, рек и населённых пунктов округа"></div>
 <div class="map-caption" id="layer-note" role="status"></div></div>
 <div class="scope"><button id="whole">Весь округ</button><button id="city">Коломна</button><button id="ozery">Озёры</button></div></section>
-<section class="card"><h2>Помощь рядом</h2><p id="notice" role="status">Демо обращений · записи хранятся на этом устройстве.</p>
-<button id="new" class="primary">Отметить проблему на карте</button>
+<section class="card"><h2>Помощь рядом</h2><p id="notice" role="status">Отметьте место на карте. Ответ диспетчера придёт на вашу почту.</p>
+<button id="new" class="primary">Оставить заявку</button>
 <form id="report" hidden><label>Что случилось?<select id="kind"><option>Завален пешеходный подход</option><option>Снег на остановке</option><option>Не расчищена дорога</option></select></label>
-<p id="point">Выберите точку внутри округа.</p><button class="primary" id="save" disabled>Сохранить отметку</button> <button type="button" id="cancel">Отмена</button></form>
-<section id="leaders" hidden><h2>Волонтёры округа</h2><p id="ranking-note">Загрузка рейтинга…</p><ul id="ranks"></ul></section><a href="../admin/">Вход диспетчера</a><div id="items"></div></section></main>
+<label>Ваш email для ответа и фотоотчёта<input id="email" type="email" required maxlength="254" autocomplete="email"></label><label>Опишите проблему<textarea id="message" required minlength="3" maxlength="2000"></textarea></label><p id="point">Выберите точку внутри округа.</p><button class="primary" id="save" disabled>Отправить диспетчеру</button> <button type="button" id="cancel">Отмена</button></form>
+<div id="ticket-result" aria-live="polite"></div><section id="leaders" hidden><h2>Волонтёры округа</h2><p id="ranking-note">Загрузка рейтинга…</p><ul id="ranks"></ul></section><a href="../admin/">Вход диспетчера</a><div id="items"></div></section></main>
 </body></html>

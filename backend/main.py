@@ -77,18 +77,6 @@ class MapData(BaseModel):
     brigades: Brigades = Brigades()
 
 
-class ReportIn(BaseModel):
-    street: Optional[str] = None
-    text: str = Field(min_length=3, max_length=2000)
-    lat: Optional[float] = None
-    lon: Optional[float] = None
-
-
-class ReportOut(BaseModel):
-    id: int
-    status: str = "new"
-
-
 # ---------- демо-данные ----------
 DEMO = MapData(
     mode="demo",
@@ -127,7 +115,7 @@ DEMO = MapData(
     brigades=Brigades(total=5, busy=4),
 )
 
-_REPORTS: List[dict] = []
+
 
 
 # ---------- публичный API ----------
@@ -149,23 +137,6 @@ def public_street(name: str):
         if name.lower() in s.name.lower():
             return s
     raise HTTPException(404, "street not found")
-
-
-@app.post("/api/public/report", response_model=ReportOut)
-def public_report(payload: ReportIn):
-    rid = len(_REPORTS) + 1
-    _REPORTS.append({
-        "id": rid,
-        "created_at": datetime.now().isoformat(),
-        "status": "new",
-        **payload.model_dump(),
-    })
-    return ReportOut(id=rid)
-
-
-@app.get("/api/public/reports")
-def public_reports():
-    return {"items": _REPORTS[-50:]}
 
 
 # ---------- live: Traccar ----------
@@ -208,6 +179,8 @@ def _live_map() -> MapData:
 
 from dispatch import router as dispatch_router
 app.include_router(dispatch_router)
+from tickets import router as tickets_router
+app.include_router(tickets_router)
 
 # Single-container deployment serves the map and its API on the same origin.
 from pathlib import Path

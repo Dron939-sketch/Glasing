@@ -48,6 +48,12 @@ services:
       - TRACCAR_URL=http://traccar:8082
       - TRACCAR_USER=${TRACCAR_USER:-admin}
       - TRACCAR_PASSWORD=${TRACCAR_PASSWORD:-admin}
+      - SMTP_HOST
+      - SMTP_PORT
+      - SMTP_USER
+      - SMTP_PASSWORD
+      - SMTP_FROM
+      - SMTP_SECURITY
       - DISPATCH_ADMIN_KEY=${DISPATCH_ADMIN_KEY:-}
       - DATA_MODE=${DATA_MODE:-demo}
     volumes:

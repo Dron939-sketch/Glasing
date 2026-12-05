@@ -57,13 +57,39 @@ map.on("click",e=>{
   byId("point").textContent=draft?"Выбрано: "+draft.lat.toFixed(5)+", "+draft.lng.toFixed(5):"Точка за границей округа. Выберите другой участок.";
   if(draft)pin=L.circleMarker(draft,{radius:9,color:"#005e60",interactive:false}).addTo(map);
 });
-byId("report").onsubmit=e=>{
-  e.preventDefault();if(!draft)return;
-  const kind=byId("kind").value;
-  const prior=reports.find(r=>r.kind===kind&&draft.distanceTo([r.lat,r.lon])<=35);
-  if(!prior)reports.unshift({kind,lat:draft.lat,lon:draft.lng,help:false});
-  byId("notice").textContent=prior?"Такое обращение рядом уже отмечено на этом устройстве.":"Демо: отметка сохранена на устройстве. Диспетчеру не отправлялась.";
-  remember();editor(false);renderReports();
+let receipt=crypto.randomUUID();
+async function showTicket(code){
+  const box=byId("ticket-result");
+  try{
+    const response=await fetch("/api/public/ticket/"+encodeURIComponent(code),{cache:"no-store"});
+    if(!response.ok)throw Error();
+    const record=await response.json();
+    const heading=document.createElement("h3");
+    heading.textContent="Заявка №"+record.id+" · "+({new:"Принята",working:"В работе",closed:"Закрыта"})[record.status];
+    const reply=document.createElement("p");reply.textContent=record.reply||"Ожидает ответа диспетчера.";
+    const link=document.createElement("a");link.href="#ticket="+code;link.textContent="Личная ссылка на статус";
+    box.replaceChildren(heading,reply,link,button("Обновить статус",()=>showTicket(code)));
+    if(record.has_photo){const photo=document.createElement("a");photo.href="/api/public/ticket/"+code+"/photo";photo.textContent="Открыть фотоотчёт";box.append(photo);}
+  }catch{box.textContent="Статус заявки сейчас недоступен. Попробуйте обновить страницу.";}
+}
+function openReceipt(){
+  const code=new URLSearchParams(location.hash.slice(1)).get("ticket");
+  if(code)showTicket(code);
+}
+openReceipt();window.addEventListener("hashchange",openReceipt);
+byId("report").onsubmit=async e=>{
+  e.preventDefault();if(!draft || byId("save").disabled)return;
+  byId("save").disabled=true;
+  const data={receipt,email:byId("email").value.trim(),street:byId("kind").value,text:byId("message").value.trim(),lat:draft.lat,lon:draft.lng};
+  try{
+    const res=await fetch("/api/public/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+    if(!res.ok)throw Error(res.status===422?"Проверьте адрес почты и описание.":"Отправка не подтверждена. Попробуйте ещё раз.");
+    const result=await res.json();history.replaceState(null,"","#ticket="+result.receipt);
+    byId("notice").textContent="Заявка №"+result.id+" зарегистрирована. Сохраните личную ссылку.";
+    const point=L.circleMarker([data.lat,data.lon],{color:"#ad670a",radius:8}).bindTooltip("Заявка №"+result.id).addTo(markers);
+    point.on("click",()=>showTicket(result.receipt));
+    receipt=crypto.randomUUID();editor(false);byId("report").reset();await showTicket(result.receipt);
+  }catch(err){byId("notice").textContent=err.message;byId("save").disabled=!draft;}
 };
 renderReports();
 
@@ -94,3 +120,5 @@ function selectLayer(layer){
 for(const btn of document.querySelectorAll("#layers button"))btn.onclick=()=>selectLayer(btn.dataset.layer);
 selectLayer("fleet");
 
+
+if(new URLSearchParams(location.search).has("report"))editor(true);
