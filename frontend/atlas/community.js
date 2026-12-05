@@ -41,6 +41,10 @@ function renderReports(){
   }
 }
 let pin=null;
+/* Слой обращений включаем на время заполнения заявки. Если он был выключен,
+   после закрытия формы возвращаем как было — иначе интерфейс меняет состояние
+   сам и человек не понимает, почему на карте появились чужие заявки. */
+let reportsWasOff=false;
 function editor(on){
   placing=on;draft=null;
   if(pin){pin.remove();pin=null;}
@@ -49,7 +53,14 @@ function editor(on){
   byId("near-sites").hidden=true;
   byId("pick-hint").hidden=!on;
   if(on)byId("pick-hint").textContent="Нажмите на участок, где нужна уборка.";
-  if(on){selectLayer("reports",true);byId("map").scrollIntoView({block:"center"});}
+  if(on){
+    reportsWasOff=!shownLayers.has("reports");
+    selectLayer("reports",true);
+    byId("map").scrollIntoView({block:"center"});
+  }else if(reportsWasOff){
+    selectLayer("reports",false);
+    reportsWasOff=false;
+  }
 }
 byId("new").onclick=()=>{volunteerPicking=false;editor(true);};
 byId("move-point").onclick=()=>byId("map").scrollIntoView({block:"center"});byId("cancel").onclick=()=>editor(false);
