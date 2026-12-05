@@ -56,7 +56,7 @@ function startShift(){
     const samples={dry:[-8,0,0],snow:[-4,73,.12],heavy:[-7,75,.5]};
     const example=mode.value!=="auto";
     if(!example && (!latest || Math.abs(Date.now()-latest.time*1000)>7200000)){
-      info.textContent="Текущая погода недоступна. Можно выбрать демонстрационный сценарий.";load.textContent="Расчётная загрузка по погоде недоступна.";return;
+      info.textContent="Текущая погода недоступна. Можно выбрать погодный сценарий.";load.textContent="Расчётная загрузка по погоде недоступна.";return;
     }
     const [temp,code,snow]=example?samples[mode.value]:[latest.temperature_2m,latest.weather_code,latest.snowfall];
     const snowy=snow>0||[71,73,75,77,85,86].includes(code), icy=[56,57,66,67].includes(code);
@@ -64,7 +64,7 @@ function startShift(){
     if(snowy)condition=[75,86].includes(code)?"сильный снег":"снег";
     else if(icy)condition="переохлаждённые осадки";else if(code>=95)condition="гроза";else if(code>=51&&code<=57)condition="морось";else if(code>=61&&code<=82)condition="дождь";
     const pct=snowy?([75,86].includes(code)||snow>=.4?95:75):icy?80:temp<=0&&code>=51?60:35;
-    info.textContent=(example?"Демопогода":"По модели Open-Meteo на "+new Date(latest.time*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"})+" МСК")+" · "+temp+" °C · "+condition+" · "+(snowy?"идёт снег":"снега нет");
+    info.textContent=(example?"Сценарий погоды":"По модели Open-Meteo на "+new Date(latest.time*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"})+" МСК")+" · "+temp+" °C · "+condition+" · "+(snowy?"идёт снег":"снега нет");
     load.textContent="Расчётная загрузка смены: "+pct+"% · "+(pct>=90?"пиковая":pct>=70?"повышенная":pct>=50?"средняя":"обычная");
   }
   async function updateWeather(){

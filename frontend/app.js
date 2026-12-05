@@ -172,7 +172,7 @@
   function boot(d) {
     data = d;
     $('cityName').textContent = d.city || 'Коломна';
-    $('modeBadge').textContent = d.mode === 'live' ? 'Онлайн' : 'Демо';
+    $('modeBadge').textContent = d.mode === 'live' ? 'Онлайн' : 'Пример смены';
     draw(d);
   }
 

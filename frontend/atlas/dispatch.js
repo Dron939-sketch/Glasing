@@ -9,7 +9,7 @@ function setDispatchView(layer){
   if(layer==="fleet")publicTeams.addTo(map);
   if(layer==="volunteers")publicVolunteers.addTo(map);
   if(layer==="fleet" && roster.some(r=>r.kind!=="volunteer")){
-    byId("layer-note").textContent="Демосмена и отмеченные диспетчером участки";
+    byId("layer-note").textContent="Расчётные позиции и участки диспетчера";
   }
   const visible=roster.filter(r=>layer==="volunteers"?r.kind==="volunteer":r.kind!=="volunteer");
   if((layer==="fleet" && (changed || initialFleetView) || layer==="volunteers" && changed) && visible.length){

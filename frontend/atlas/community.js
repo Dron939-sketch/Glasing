@@ -26,13 +26,13 @@ function renderReports(){
   for(const [index,r] of reports.entries()){
     const entry=document.createElement("div");entry.className="entry";
     const title=document.createElement("h3");title.textContent=r.kind;
-    const desc=document.createElement("p");desc.textContent="Демо · "+r.lat.toFixed(5)+", "+r.lon.toFixed(5);
+    const desc=document.createElement("p");desc.textContent="Личная отметка · "+r.lat.toFixed(5)+", "+r.lon.toFixed(5);
     L.circleMarker([r.lat,r.lon],{color:"#803e05",fillColor:"#ffad3b",fillOpacity:1,radius:8}).on("click",()=>entry.scrollIntoView({block:"center"})).addTo(markers);
     entry.append(title,desc,button("На карте",()=>{map.setView([r.lat,r.lon],16);byId("map").scrollIntoView({block:"center"});}));
     if(r.kind==="Завален пешеходный подход"){
       entry.append(button(r.help?"Отозвать предложение помощи":"Предложить помощь",()=>{
         reports[index].help=!r.help;
-        byId("notice").textContent=r.help?"Демо: предложение помочь с подходом сохранено на устройстве. Координатор его не получал.":"Предложение помощи отозвано.";
+        byId("notice").textContent=r.help?"Предложение помочь с подходом сохранено на устройстве. Координатор его не получал.":"Предложение помощи отозвано.";
         remember();renderReports();
       }));
       if(r.help){const p=document.createElement("p");p.textContent="Вы готовы помочь · согласование с координатором потребуется при запуске сервиса.";entry.append(p);}
@@ -98,7 +98,7 @@ function selectLayer(layer){
   for(const btn of document.querySelectorAll("#layers button"))btn.setAttribute("aria-pressed",String(btn.dataset.layer===layer));
   if(layer==="fleet")fleetPreview.addTo(map);else fleetPreview.remove();
   if(layer==="reports")markers.addTo(map);else markers.remove();
-  const notes={fleet:"Демосмена · расчётные позиции 24/7",reports:"Обращения на этом устройстве",volunteers:"Участки работы волонтёров",cameras:"Онлайн-камеры пока не подключены"};
+  const notes={fleet:"Расчётные позиции 24/7",reports:"Обращения на этом устройстве",volunteers:"Участки работы волонтёров",cameras:"Онлайн-камеры пока не подключены"};
   byId("layer-note").textContent=notes[layer];
   if(typeof setDispatchView==="function")setDispatchView(layer);
 }
