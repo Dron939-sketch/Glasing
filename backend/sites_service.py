@@ -36,7 +36,7 @@ def manage_link(token):
 @router.get("/api/public/sites")
 def sites():
     with database() as db:
-        rows = db.execute("""SELECT t.id,t.street,t.lat,t.lon,t.status,p.team,p.due,p.reason,
+        rows = db.execute("""SELECT t.id,t.street,t.lat,t.lon,t.status,t.closed_at,p.team,p.due,p.reason,
             COALESCE(u.changed, CASE WHEN t.version=0 THEN t.created END) updated,
             1+(SELECT COUNT(*) FROM site_followers f WHERE f.ticket=t.id AND f.active=1 AND f.confirms=1
                 AND f.email!=t.email COLLATE NOCASE) confirmations

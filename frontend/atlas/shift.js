@@ -117,7 +117,7 @@ function startShift(){
         const minutes=Math.ceil((cleaning?half-elapsed:remaining/speed)/60);
         byId("trip-label").textContent=job.name+(route.walk?" · 3 человека":"")+" · расчёт";
         byId("trip-main").textContent=cleaning?"Расчищает остановку «"+to+"»":(route.walk?"Едет к остановке «"+to+"»":"Следует к участку · "+to);
-        byId("trip-time").textContent=cleaning?"До выезда — "+minutes+" мин":"До прибытия — около "+minutes+" мин · "+Math.round(remaining)+" м";
+        byId("trip-time").textContent=cleaning?"До выезда — "+minutes+" мин": "Расчётное прибытие — через "+minutes+" мин · "+Math.round(remaining)+" м";
         const point=job.marker.getLatLng(),clock=new Date(now*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"});
         byId("trip-data").textContent=from+" → "+to+"\n"+(cleaning?"Следующая остановка · "+from:
           (job.role?.task||(route.walk?"Переезд на Газели":"Механизированная уборка"))+" · "+job.progress+"% пути")+
@@ -148,6 +148,7 @@ function startShift(){
       const bounds=chosen===""?L.latLngBounds(visibleJobs.flatMap(job=>job.coords)):jobs[Number(chosen)].path.getBounds();
       map.fitBounds(bounds,{padding:[40,55],maxZoom:17,animate:false});
     }
+    clusterOverview();
     panel.hidden=!visibleJobs.length;
     byId("trip-label").textContent="";
     byId("trip-main").textContent=chosen===""?"Выберите машину или бригаду":"";
@@ -167,36 +168,81 @@ function startShift(){
     scene.hidden=!showScene;caption.hidden=!showScene;
     tick();
   }
-  // Что рядом с точкой: ближайший маршрут, расстояние и длительность круга.
-  // Никаких выдуманных «в 7:20» — только то, что видно из расчёта смены.
-  window.streetPassInfo=function(lat,lon){
-    const place=L.latLng(lat,lon), point=map.project(place,16);
-    let best=null, nearest=null, minPixels=Infinity;
+  // Predict visits on the same out-and-back clock that drives the map markers.
+  window.nextShiftVisit=function(lat,lon,stopOnly=false,now=Date.now()/1000){
+    const place=L.latLng(lat,lon),point=map.project(place,16);
+    let earliest=null;
     for(const job of jobs){
-      for(let i=1;i<job.projected.length;i++){
-        const hit=L.LineUtil.closestPointOnSegment(point,job.projected[i-1],job.projected[i]);
-        const pixels=point.distanceTo(hit);
-        if(pixels<minPixels){
-          nearest=hit;minPixels=pixels;best=job;
+      if(job.role || (stopOnly&&!job.route.walk))continue;
+      const speed=job.speed*job.factor, total=job.distance.at(-1),drive=total/speed;
+      const dwell=job.route.walk?360:0,half=drive+dwell,cycle=2*half;
+      if(!(drive>0))continue;
+      const phase=(job.phase+now-job.clock)%cycle;
+      function consider(arrival,meters){
+        const since=(phase-arrival+cycle)%cycle;
+        const active=dwell>0&&since<dwell;
+        const wait=active?0:(arrival-phase+cycle)%cycle;
+        if(!earliest||wait<earliest.wait)earliest={wait,active,meters:Math.round(meters),name:job.name,at:(now+wait)*1000};
+      }
+      if(job.route.walk){
+        job.route.platforms.forEach((platform,index)=>{
+          const meters=place.distanceTo(platform);
+          if(meters<=15)consider(index===1?drive:half+drive,meters);
+        });
+      }else{
+        let closest=Infinity,along=0;
+        for(let i=1;i<job.projected.length;i++){
+          const a=job.projected[i-1],b=job.projected[i],length=a.distanceTo(b);
+          if(!length)continue;
+          const hit=L.LineUtil.closestPointOnSegment(point,a,b),gap=point.distanceTo(hit);
+          if(gap>=closest)continue;
+          closest=gap;
+          along=job.distance[i-1]+a.distanceTo(hit)/length*(job.distance[i]-job.distance[i-1]);
         }
+        const meters=closest*40075016.686*Math.cos(lat*Math.PI/180)/(256*2**16);
+        if(meters<=15){consider(along/speed,meters);consider(half+(total-along)/speed,meters);}
       }
     }
-    if(!best)return null;
-    const distance=place.distanceTo(map.unproject(nearest,16));
-    if(distance>400)return null;
-    const speed=best.speed*best.factor;
-    const service=best.route.walk?6*60:0;
-    const cycle=Math.round((best.distance.at(-1)/speed+service)*2/60);
-    const here=best.marker.getLatLng().distanceTo([lat,lon]);
-    return {
-      label:(best.role?.prefix||(best.route.walk?"Б":"К"))+best.route.number,
-      kind:best.route.walk?"бригада ручной уборки":best.role?.name||"снегоочиститель",
-      distance:Math.round(distance),
-      now:Math.round(here),
-      cycle:cycle,
-      state:best.state||"working"
-    };
+    return earliest;
   };
+  const clusters=L.layerGroup().addTo(map),hiddenMarkers=new Set();
+  let clusterKey="";
+  function clearOverview(){
+    clusters.clearLayers();
+    for(const m of hiddenMarkers){const el=m.getElement();if(el)el.style.visibility="";}
+    hiddenMarkers.clear();
+  }
+  function clusterOverview(){
+    if(map.getZoom()>13||selector.value!==""){
+      if(clusterKey){clearOverview();clusterKey="";}
+      return;
+    }
+    const groups=[];
+    for(const layer of [fleetPreview,publicFleet,publicBrigades,publicVolunteers]){
+      if(!map.hasLayer(layer))continue;
+      layer.eachLayer(m=>{
+        if(!(m instanceof L.Marker)||!m.getElement())return;
+        const xy=map.latLngToLayerPoint(m.getLatLng());
+        const group=groups.find(g=>g.xy.distanceTo(xy)<48);
+        if(group)group.markers.push(m);else groups.push({xy,markers:[m]});
+      });
+    }
+    const multi=groups.filter(group=>group.markers.length>1);
+    const key=multi.map(g=>g.markers.map(m=>L.stamp(m)).join(",")).join("|");
+    if(key===clusterKey){
+      clusters.getLayers().forEach((marker,i)=>marker.setLatLng(L.latLngBounds(multi[i].markers.map(m=>m.getLatLng())).getCenter()));
+      return;
+    }
+    clearOverview();clusterKey=key;
+    for(const group of multi){
+      for(const m of group.markers){m.getElement().style.visibility="hidden";hiddenMarkers.add(m);}
+      const pos=L.latLngBounds(group.markers.map(m=>m.getLatLng())).getCenter();
+      L.marker(pos,{title:"Приблизить объекты: "+group.markers.length,icon:L.divIcon({
+        className:"shift-cluster",html:String(group.markers.length),iconSize:[34,34],iconAnchor:[17,17]
+      })}).addTo(clusters).on("click",()=>map.setView(pos,14));
+    }
+  }
+  map.on("zoomend",clusterOverview);
   selector.onchange=()=>selectTrip();
   let saved="";try{saved=localStorage.getItem("kolomna.shift.territory")||"";}catch{}
   if(saved&&!geo.places.some(p=>p[0]===saved))saved="";
@@ -282,7 +328,7 @@ function startShift(){
     }catch{/* Keep only observations belonging to the selected location. */}
     finally{clearTimeout(timeout);if(controller===activeRequest){activeRequest=null;weather();}}
   }
-  setTerritory(saved,!saved);if(saved)locate(saved);setInterval(()=>{if(!document.hidden)tick();},2000);
+  setTerritory(saved,!saved);if(saved)locate(saved);setInterval(()=>{if(!document.hidden){tick();clusterOverview();}},2000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});
   setInterval(updateWeather,900000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)updateWeather();});

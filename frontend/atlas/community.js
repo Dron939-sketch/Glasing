@@ -56,6 +56,7 @@ function editor(on){
   byId("report").hidden=!on;byId("new").hidden=on;byId("save").disabled=true;
   byId("map").classList.toggle("target",on);byId("point").textContent="Выберите точку внутри округа.";
   byId("near-sites").hidden=true;
+  byId("report-search").hidden=!on;
   byId("pick-hint").hidden=!on;
   if(on)byId("pick-hint").textContent="Нажмите на участок, где нужна уборка.";
   if(on){
@@ -78,7 +79,7 @@ map.on("click",e=>{
     const address=byId("report-address");
     if(!address.value||address.value===autoAddress){autoAddress=pointLandmark(draft);address.value=autoAddress;}
     pin=L.circleMarker(draft,{radius:9,color:"#005e60",interactive:false}).addTo(map);
-    byId("pick-hint").hidden=true;byId("report").scrollIntoView({block:"start"});byId("kind").focus({preventScroll:true});
+    byId("report-search").hidden=true;byId("pick-hint").hidden=true;byId("report").scrollIntoView({block:"start"});byId("kind").focus({preventScroll:true});
   }
 });
 let receipt=crypto.randomUUID();

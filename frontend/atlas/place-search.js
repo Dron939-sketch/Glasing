@@ -193,7 +193,19 @@ function closePlace(){
   sheet.hidden=true;currentPlace=null;workSignature="";
   if(selectionPin){selectionPin.remove();selectionPin=null;}
 }
+byId("report-search").onclick=()=>{placeQuery.scrollIntoView({block:"center"});placeQuery.focus();placeQuery.select();};
 function selectPlace(place){
+  if(placing){
+    if(place.kind==="Улица"||place.kind==="Населённый пункт"){
+      hideSuggestions();map.setView([place.lat,place.lon],place.kind==="Улица"?16:14,{animate:false});
+      placeQuery.value=place.title+" ";byId("address-note").textContent="Уточните номер дома или выберите нужную точку на карте.";
+      placeQuery.focus();return;
+    }
+    hideSuggestions();map.setView([place.lat,place.lon],17,{animate:false});
+    map.fire("click",{latlng:L.latLng(place.lat,place.lon)});
+    if(draft)byId("report-address").value=place.title.slice(0,150);
+    return;
+  }
   hideSuggestions();closePlace();streetHighlight.clearLayers();byId("street-info").hidden=true;byId("address-note").textContent="";
   if(place.kind==="Улица"){searchStreet(place.title);placeQuery.value=place.title;return;}
   if(place.kind==="Населённый пункт")window.selectShiftTerritory?.(place.title);
@@ -225,7 +237,7 @@ function renderPlaceWork(){
       const item=matches.find(({site})=>site.status!=="closed")||matches[0];
       const row=document.createElement("div"),name=document.createElement("strong");
       name.textContent=label;
-      row.append(name,document.createTextNode(item?siteStatus[item.site.status]+" · №"+item.site.id:
+      row.append(name,document.createTextNode(item?siteStatus[item.site.status]+" · "+Math.round(item.d)+" м · №"+item.site.id:
         siteOffline?"Реестр недоступен":!siteCheckTime?"Проверяем…":"Нет обращений рядом"));
       conditions.append(row);
     }
@@ -233,7 +245,7 @@ function renderPlaceWork(){
     conditions.prepend(note);
   }
   const box=byId("place-work");box.replaceChildren();
-  const headline=byId("place-headline");headline.hidden=nearby.length!==1;headline.textContent=nearby.length===1?cleanupHeadline(nearby[0].site):"";
+  const headline=byId("place-headline");headline.hidden=nearby.length!==1||(!p.siteId&&nearby[0].d>2);headline.textContent=nearby.length===1?cleanupHeadline(nearby[0].site):"";
   if(!nearby.length){
     const msg=document.createElement("p");
     msg.textContent=siteOffline?"Связь с реестром недоступна.":!siteCheckTime?"Проверяем сведения…":"В радиусе 100 м в реестре участков работ нет.";
@@ -242,7 +254,7 @@ function renderPlaceWork(){
   for(const {site,d} of nearby){
     const line=document.createElement("p"),lead=document.createElement("strong");
     lead.textContent=cleanupHeadline(site);
-    if(nearby.length>1)line.append(lead,document.createElement("br"));
+    if(headline.hidden)line.append(lead,document.createElement("br"));
     line.append([site.street,p.siteId?"":Math.round(d)+" м",siteStatus[site.status],site.team].filter(Boolean).join(" · "));
     if(site.reason)line.append(document.createElement("br"),site.reason);
     if(site.updated)line.append(document.createElement("br"),"Обновлено "+new Date(site.updated.replace(" ","T")+"Z").toLocaleString("ru",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"})+" МСК");
@@ -267,20 +279,26 @@ map.on("click",e=>{
   else selectPlace(record("Выбранная точка","Участок карты",e.latlng.lat,e.latlng.lng));
 });
 
-/* Что рядом с выбранной точкой: ближайший маршрут смены.
-   Строка обновляется отдельно от панели, чтобы не дёргать перерисовку. */
-let routeLine=null;
 function renderRouteLine(){
-  const box=byId("place-work");
-  if(!currentPlace||!box){
-    if(routeLine){routeLine.remove();routeLine=null;}
-    return;
+  if(!currentPlace||typeof nextShiftVisit!=="function")return;
+  const p=currentPlace,point=L.latLng(p.lat,p.lon),box=byId("visit-summary");
+  const direct=sites.filter(s=>p.siteId?s.id===p.siteId:point.distanceTo([s.lat,s.lon])<=2);
+  const closed=direct.filter(s=>s.status==="closed"&&s.closed_at).sort((a,b)=>b.closed_at.localeCompare(a.closed_at))[0];
+  const planned=direct.filter(s=>s.status!=="closed"&&s.due).sort((a,b)=>a.due.localeCompare(b.due))[0];
+  const format=ms=>new Date(ms).toLocaleString("ru",{timeZone:"Europe/Moscow",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" МСК";
+  const visit=nextShiftVisit(p.lat,p.lon,p.kind==="Остановка");
+  const unavailable=siteOffline?"Реестр недоступен":!siteCheckTime?"Проверяем реестр…":"Нет записи";
+  const rows=[
+    ["Последняя уборка по реестру",closed?format(Date.parse(closed.closed_at.replace(" ","T")+"Z")):unavailable],
+    ["Срок диспетчера",planned?cleanupHeadline(planned):unavailable],
+    ["Прогноз посещения",visit?(visit.active?"Сейчас по расчёту": "Около "+format(visit.at))+" · "+visit.name+" · "+visit.meters+" м от точки":"Точка вне расчётных маршрутов уборки"]
+  ];
+  const signature=JSON.stringify(rows);
+  if(box.dataset.signature===signature)return;
+  box.dataset.signature=signature;box.replaceChildren();
+  for(const [label,value] of rows){
+    const row=document.createElement("p"),name=document.createElement("strong");
+    name.textContent=label;row.append(name,document.createTextNode(value));box.append(row);
   }
-  if(!routeLine||routeLine.parentNode!==box){routeLine=document.createElement("p");routeLine.className="place-route";box.append(routeLine);}
-  if(typeof streetPassInfo!=="function"){routeLine.textContent="";return;}
-  const info=streetPassInfo(currentPlace.lat,currentPlace.lon);
-  routeLine.textContent=info
-    ?"Рядом расчётный маршрут "+info.label+" ("+info.kind+") · сейчас в "+info.now+" м · круг "+info.cycle+" мин"
-    :"Маршрут смены рядом не проходит. Если двор не убран — сообщите о проблеме.";
 }
 setInterval(renderRouteLine,5000);

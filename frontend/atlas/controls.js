@@ -33,7 +33,7 @@ function pointLandmark(point){
   }
   if(nearby)return "У остановки «"+nearby.name+"»";
   const street=nearestStreetName(point.lat,point.lng);
-  return street?"Рядом с улицей · "+street:"";
+  return street||"";
 }
 
 function setGeoNote(text) {

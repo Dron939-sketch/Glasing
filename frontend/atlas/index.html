@@ -6,8 +6,8 @@
 <meta property="og:title" content="Уборка рядом — карта уборки снега в Коломне">
 <meta property="og:description" content="Где техника сейчас, что в плане, когда убирали вашу улицу. Жалобы, волонтёры, рейтинг.">
 <meta property="og:image" content="crew-stop.webp">
-<link rel="stylesheet" href="all.css?v=kolomna-lettering7">
-<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=kolomna-lettering7"></script></head>
+<link rel="stylesheet" href="all.css?v=visit-cycle8">
+<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=visit-cycle8"></script></head>
 <body class="resident" data-section="map"><div class="winter-margin left" aria-hidden="true"><picture class="local-wordmark"><source media="(min-width:1500px)" srcset="kolomna-winter-lettering.webp"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="></picture><i class="local-skates"></i><i class="local-bird"></i></div>
 <div class="winter-margin right" aria-hidden="true"><i class="local-kalach"></i><i class="local-pastila"></i><i class="local-sled"></i></div>
 <header class="civic-header"><div class="civic-region">Городской округ Коломна</div>
@@ -16,9 +16,9 @@
 <main><section class="atlas"><form id="search"><input id="query" type="search" aria-label="Улица, дом, остановка или населённый пункт" placeholder="Улица, дом или остановка" autocomplete="off" required><button>Найти</button><button id="geo" type="button">Моё место</button></form>
 <details id="my-places"><summary>Мои места</summary><div id="my-place-list"></div></details><div id="address-results" hidden aria-label="Результаты поиска"></div><p id="address-note" role="status"></p>
 <p id="street-info" hidden role="status"></p>
-<div class="map-actions"><button id="new" class="primary">Сообщить о проблеме</button><button id="vol-open">Я волонтёр</button></div><div class="point-hint"><p id="pick-hint" hidden role="status"></p><button type="button" id="pick-cancel">Отменить выбор</button></div><div class="map-frame"><button id="legend-open" type="button" aria-haspopup="dialog" aria-controls="legend">Слои и вид</button>
+<div class="map-actions"><button id="new" class="primary">Сообщить о проблеме</button><button id="vol-open">Я волонтёр</button></div><div class="point-hint"><p id="pick-hint" hidden role="status"></p><button type="button" id="report-search" hidden>Найти адрес</button><button type="button" id="pick-cancel">Отменить выбор</button></div><div class="map-frame"><button id="legend-open" type="button" aria-haspopup="dialog" aria-controls="legend">Слои и вид</button>
 <div id="map" aria-label="Карта дорог, домов, рек и населённых пунктов округа"></div>
-<section id="place-sheet" aria-labelledby="place-title" hidden><button id="place-close" aria-label="Закрыть карточку">×</button><p id="place-headline" hidden></p><small id="place-kind"></small><h2 id="place-title" tabindex="-1"></h2><button id="place-save" aria-pressed="false">Сохранить место</button><div id="stop-conditions" hidden></div><button id="place-expand" type="button" aria-expanded="false" aria-controls="place-work">Развернуть</button><div id="place-work" aria-live="polite"></div><button id="place-report" class="primary">Сообщить о проблеме здесь</button></section>
+<section id="place-sheet" aria-labelledby="place-title" hidden><button id="place-close" aria-label="Закрыть карточку">×</button><p id="place-headline" hidden></p><small id="place-kind"></small><h2 id="place-title" tabindex="-1"></h2><button id="place-save" aria-pressed="false">Сохранить место</button><div id="visit-summary"></div><div id="stop-conditions" hidden></div><button id="place-expand" type="button" aria-expanded="false" aria-controls="place-work">Развернуть</button><div id="place-work" aria-live="polite"></div><button id="place-report" class="primary">Сообщить о проблеме здесь</button></section>
 <div class="map-caption" id="layer-note" role="status"></div></div>
 <small id="registry-time" role="status"></small><div class="scope"><button id="whole">Весь округ</button><button id="city">Коломна</button><button id="ozery">Озёры</button></div></section>
 <section class="card"><section id="shift-panel"><div class="shift-cover"><h2 id="shift-heading">Смена на карте</h2><p id="shift-mode" class="shift-mode" role="status"></p></div>
@@ -46,9 +46,9 @@
 <p>Выберите место уборки, укажите псевдоним и начните работу. После уборки приложите два фото: себя на участке и общий вид очищенной территории. Диспетчер проверит отчёт, затем площадь появится в рейтинге.</p>
 <form id="vol-start"><button type="button" id="vol-pick">Выбрать на карте</button><p id="vol-point">Участок ещё не выбран</p>
 <label>Название участка<input id="vol-site" maxlength="120" minlength="2" required placeholder="Например, тротуар у входа в парк"></label>
-<label>Публичный псевдоним<input id="vol-name" maxlength="60" required></label><button class="primary" id="vol-begin" disabled>Начать уборку</button></form>
+<p>Портрет увидит диспетчер. Публикация на карте — только с вашего отдельного согласия. Его можно отозвать по личной ссылке.</p><label>Публичный псевдоним<input id="vol-name" maxlength="60" required></label><button class="primary" id="vol-begin" disabled>Начать уборку</button></form>
 <div id="vol-progress" hidden><p id="vol-stage"></p><a id="vol-link">Личная ссылка на эту работу</a>
-<form id="vol-proof"><p>Диспетчер увидит оба снимка. После проверки оригиналы удаляются. На карте появятся ваш псевдоним, участок и подтверждённая площадь.</p>
+<form id="vol-proof">
 <p>Оба снимка получит диспетчер. Фото участка останется в отчёте. Портрет появится на карте только с вашего разрешения.</p><label>Ваше фото на месте уборки<input id="vol-portrait" type="file" accept="image/jpeg,image/png,image/webp" required></label>
 <label>Фото очищенной территории<input id="vol-territory" type="file" accept="image/jpeg,image/png,image/webp" required></label>
 <label><input id="vol-public" type="checkbox"> Разрешаю после подтверждения показать небольшую копию моего фото на карте рядом с псевдонимом. Разрешение можно отозвать по личной ссылке.</label><label>Очищенная площадь, м²<input id="vol-area" aria-describedby="area-help" type="number" min="1" max="1000000" step="1" required></label><small id="area-help">Например, дорожка длиной 12 м и шириной 2 м — это 24 м².</small><button class="primary">Отправить на проверку</button></form>

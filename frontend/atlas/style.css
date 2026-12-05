@@ -443,3 +443,12 @@ body.resident{--accent:#325c92;--accent-strong:#234773;--accent-soft:#eaf0f8;--n
 #move-point,#cancel{font-weight:500}
 #report-email-hint{margin-top:-10px;color:#516278}
 .report-actions #save{flex:1}
+
+#visit-summary{padding:7px 10px;background:#eff5fb;border-radius:8px;font-size:13px}
+#visit-summary p{margin:4px 0}
+#visit-summary strong{display:block;color:#264763}
+.shift-cluster{display:grid;place-items:center;background:#254e7c;border:2px solid white;color:white;border-radius:50%;font-weight:750;box-shadow:0 2px 6px #163a5550}
+
+@media(max-width:720px){.point-hint{flex-wrap:wrap}.point-hint #pick-hint{flex-basis:100%}}
+
+.reporting #map.target .leaflet-interactive{pointer-events:none}
