@@ -23,10 +23,10 @@ const DEMO_UNITS=[
 ];
 
 function unitIcon(kind){
-  if(kind==="kamaz")return L.icon({iconUrl:"kamaz.svg",iconSize:[48,30],iconAnchor:[24,23]});
+  if(kind==="kamaz" || kind==="brigade")return L.icon({className:"winter-unit",iconUrl:kind==="kamaz"?"kamaz-winter.webp":"crew-winter.webp",iconSize:[54,42],iconAnchor:[27,26]});
   if(kind==="gazelle")return L.icon({iconUrl:"gazelle.svg",iconSize:[42,26],iconAnchor:[21,20]});
   if(kind==="camera")return L.divIcon({className:"dispatch-pin",html:"📷",iconSize:[30,30]});
-  return L.divIcon({className:"dispatch-pin",html:({loader:"🚜",brigade:"👷",volunteer:"🧤"})[kind]||"•",iconSize:[30,30]});
+  return L.divIcon({className:"dispatch-pin",html:({loader:"🚜",volunteer:"🧤"})[kind]||"•",iconSize:[30,30]});
 }
 
 function renderRoster(items){
