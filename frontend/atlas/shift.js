@@ -219,7 +219,7 @@ function startShift(){
   function weather(){
     if(!latest || Math.abs(Date.now()-latest.time*1000)>7200000){
       setWeatherSpeed(1);
-      byId("weather-icon").hidden=true;byId("weather-glyph").hidden=true;byId("shift-mode").textContent="Статус — уточняется";byId("shift-mode").className="shift-mode";
+      byId("weather-icon").hidden=true;byId("weather-glyph").textContent="🌡️";byId("weather-glyph").hidden=false;byId("shift-mode").textContent="Статус — уточняется";byId("shift-mode").className="shift-mode";
       info.textContent="Свежие данные о погоде пока недоступны.";byId("weather-temp").textContent="";byId("load-track").hidden=true;load.textContent="Нет данных";return;
     }
     const [temp,code,snow]=[latest.temperature_2m,latest.weather_code,latest.snowfall];

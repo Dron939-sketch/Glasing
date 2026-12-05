@@ -6,8 +6,8 @@
 <meta property="og:title" content="Уборка рядом — карта уборки снега в Коломне">
 <meta property="og:description" content="Где техника сейчас, что в плане, когда убирали вашу улицу. Жалобы, волонтёры, рейтинг.">
 <meta property="og:image" content="crew-stop.webp">
-<link rel="stylesheet" href="all.css?v=weather-mobile3">
-<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=weather-mobile3"></script></head>
+<link rel="stylesheet" href="all.css?v=weather-icon4">
+<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=weather-icon4"></script></head>
 <body class="resident" data-section="map"><div class="winter-margin left" aria-hidden="true"><i class="season-wordmark"></i><i class="season-skate"></i><i class="season-gift"></i><i class="season-tree"></i></div>
 <div class="winter-margin right" aria-hidden="true"><i class="season-heart"></i><i class="season-mitten"></i><i class="season-tree"></i><i class="season-skate"></i></div>
 <header class="civic-header"><div class="civic-region">Городской округ Коломна</div>
@@ -27,7 +27,7 @@
 <p id="shift-count"></p><button id="scope-routes" type="button" hidden>Показать маршруты на карте</button><details id="scope-sites" hidden><summary id="scope-sites-title">Участки рядом</summary><ul id="scope-site-links"></ul></details></div>
 <div class="shift-load"><div id="workload"><span>Расчётная загрузка</span><strong id="load-value">—</strong></div>
 <div id="load-track" aria-hidden="true" hidden><i></i></div></div>
-<div class="shift-weather"><span id="weather-glyph" aria-hidden="true" hidden></span><img id="weather-icon" alt="" hidden width="48" height="48"><div><h3 id="weather-location">Погода в Коломне</h3><p id="weather-info" role="status">Запрашиваем погоду…</p></div><strong id="weather-temp"></strong></div>
+<div class="shift-weather"><span id="weather-glyph" aria-hidden="true">🌡️</span><img hidden id="weather-icon" alt="" hidden width="48" height="48"><div><h3 id="weather-location">Погода в Коломне</h3><p id="weather-info" role="status">Запрашиваем погоду…</p></div><strong id="weather-temp"></strong></div>
 <label>Маршрут смены<select id="shift-unit"><option value="">Все машины и бригады</option></select></label><section id="shift-trip"><p id="trip-label"></p><strong id="trip-main"></strong><p id="trip-time"></p><details id="trip-details" hidden><summary>Подробности маршрута</summary><p id="trip-data"></p></details></section><img id="crew-scene" hidden alt="Бригада расчищает подход к остановке, рядом припаркована Газель"><small id="crew-caption" hidden></small></section><h2>Помощь рядом</h2><p id="notice" role="status">Отметьте место на карте. Ответ диспетчера придёт на вашу почту.</p>
 
 <section id="site-list" hidden><div class="sites-heading"><h2 tabindex="-1">Участки уборки</h2><button class="primary" id="sites-report">Сообщить о проблеме</button></div>
