@@ -16,9 +16,9 @@
     mode: 'demo',
     city: 'Коломна',
     vehicles: [
-      { id: 'v1', kind: 'snowplow', name: 'Снегоуборщик №3', lat: 55.0812, lon: 38.7801, heading: 240, speed: 12, status: 'working' },
-      { id: 'v2', kind: 'loader',   name: 'Погрузчик №7',   lat: 55.0771, lon: 38.7745, heading: 80,  speed: 4,  status: 'loading' },
-      { id: 'v3', kind: 'snowplow', name: 'Снегоуборщик №12', lat: 55.0833, lon: 38.7855, heading: 15, speed: 9,  status: 'working' }
+      { id: 'v1', kind: 'snowplow', name: 'Снегоуборщик №3', lat: 55.0812, lon: 38.7801, heading: 240, speed: 12, status: 'working', brigade: 3 },
+      { id: 'v2', kind: 'loader',   name: 'Погрузчик №7',   lat: 55.0771, lon: 38.7745, heading: 80,  speed: 4,  status: 'loading', brigade: 4 },
+      { id: 'v3', kind: 'snowplow', name: 'Снегоуборщик №12', lat: 55.0833, lon: 38.7855, heading: 15, speed: 9,  status: 'working', brigade: 1 }
     ],
     streets: [
       {
@@ -58,6 +58,7 @@
   var markers = {};
   var data = null;
   var selectedStreet = null;
+  var motionTimer = null;
 
   // ---------- утилиты ----------
   function $(id) { return document.getElementById(id); }
@@ -120,13 +121,42 @@
       st._layer = line;
     });
 
-    // техника
+    // техника + след: за машиной тянется полоса «здесь убрано».
+    // В live-режиме точки приходят из Traccar, в демо — двигаются сами.
     data.vehicles.forEach(function (v) {
       var m = L.marker([v.lat, v.lon], { icon: vehicleIcon(v) });
       m.bindTooltip(v.name + ' · ' + (v.status === 'working' ? 'на маршруте' : 'погрузка'), { direction: 'top' });
       m.addTo(layers.vehicles);
       markers[v.id] = m;
+      v._trail = v._trail || [[v.lat, v.lon]];
+      v._line = L.polyline(v._trail, {
+        color: '#0a7d5f', weight: 5, opacity: 0.45, lineCap: 'round'
+      }).addTo(layers.vehicles);
     });
+  }
+
+  // ---------- движение (демо) ----------
+  // Каждые 2 секунды машина сдвигается по маршруту, хвост растёт.
+  // В live-режиме это заменяется данными Traccar: интервал просто не нужен.
+  var MOVE_MS = 2000;
+  function startMotion() {
+    if (motionTimer) clearInterval(motionTimer);
+    motionTimer = setInterval(function () {
+      if (!data || data.mode !== 'demo') return;
+      data.vehicles.forEach(function (v) {
+        var st = (data.streets || []).find(function (s) { return s.plan && s.plan.brigade === v.brigade; });
+        var pts = st ? st.coords : [[v.lat, v.lon], [v.lat + 0.001, v.lon + 0.001]];
+        var target = pts[Math.floor(Math.random() * pts.length)];
+        v.lat += (target[0] - v.lat) * 0.30;
+        v.lon += (target[1] - v.lon) * 0.30;
+        v.heading = Math.atan2(target[1] - v.lon, target[0] - v.lat) * 180 / Math.PI;
+        if (markers[v.id]) markers[v.id].setLatLng([v.lat, v.lon]);
+        v._trail.push([v.lat, v.lon]);
+        if (v._trail.length > 24) v._trail.shift();
+        if (v._line) v._line.setLatLngs(v._trail);
+      });
+    }, MOVE_MS);
+  }
 
     // бригады
     if (data.brigades) {
@@ -217,6 +247,7 @@
     $('cityName').textContent = d.city || 'Коломна';
     $('modeBadge').textContent = d.mode === 'live' ? 'Онлайн' : 'Демо';
     draw(d);
+    startMotion();
   }
 
   // ---------- события ----------
