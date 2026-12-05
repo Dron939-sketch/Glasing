@@ -108,3 +108,9 @@
 #place-sheet h2{font:700 20px/1.15 Georgia,serif;margin:4px 28px 8px 0}#place-close{position:absolute;right:5px;top:5px;border:0;font-size:22px;padding:2px 9px}#place-work p{margin:6px 0}#place-work small{margin:6px 0}#place-kind{color:#356969}#place-report{margin-top:6px}.picking #place-sheet{display:none}
 @media(max-width:720px){#place-sheet{width:auto;left:7px;right:7px;bottom:28px;max-height:52%;padding:10px 14px}#place-sheet h2{font-size:18px;margin-bottom:4px}}
 #place-expand{display:none}@media(max-width:720px){#place-expand{display:block;float:right;margin:0 0 4px 6px;border:0;color:#215e78;font-size:13px;padding:3px}#place-sheet.expanded{max-height:82%}}
+/* Действия над картой: на телефоне это сетка 2×2, а не четыре сжатых кнопки.
+   Иначе «Сообщить о проблеме» ломается на три строки. */
+.map-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+.map-actions button{flex:none;min-width:0;min-height:52px;font-weight:700;line-height:1.2;
+  display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 10px}
+@media(min-width:560px){.map-actions{grid-template-columns:repeat(4,1fr)}}
