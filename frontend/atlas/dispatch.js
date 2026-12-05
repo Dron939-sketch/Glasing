@@ -4,11 +4,12 @@ let activeLayer="fleet", roster=[], initialFleetView=true;
 function setDispatchView(layer){
   const changed=activeLayer!==layer;
   activeLayer=layer;
+  byId("shift-panel").hidden=layer!=="fleet";
   for(const group of [publicTeams, publicVolunteers])group.remove();
   if(layer==="fleet")publicTeams.addTo(map);
   if(layer==="volunteers")publicVolunteers.addTo(map);
   if(layer==="fleet" && roster.some(r=>r.kind!=="volunteer")){
-    fleetPreview.remove();byId("layer-note").textContent="Участки техники и бригад · по данным диспетчера";
+    byId("layer-note").textContent="Демосмена и отмеченные диспетчером участки";
   }
   const visible=roster.filter(r=>layer==="volunteers"?r.kind==="volunteer":r.kind!=="volunteer");
   if((layer==="fleet" && (changed || initialFleetView) || layer==="volunteers" && changed) && visible.length){
