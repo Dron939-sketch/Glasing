@@ -120,7 +120,7 @@ async function loadRoster(){
   if(loadingRoster||document.hidden)return;
   loadingRoster=true;
   try{
-    const response=await fetch("/api/public/dispatch",{cache:"no-store",signal:AbortSignal.timeout(12000)});
+    const response=await fetch("/api/public/dispatch",{cache:"no-store",signal:AbortSignal.timeout(30000)});
     if(!response.ok)throw Error();
     const data=await response.json();
     if(!Array.isArray(data.items))throw Error();
@@ -131,7 +131,11 @@ async function loadRoster(){
     }
     lastSync=new Date().toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"});
     byId("registry-time").textContent=(data.items.length?"Реестр диспетчера":"В реестре пока пусто · показаны примеры")+" · проверено в "+lastSync+" МСК";
-  }catch{byId("registry-time").textContent="Связь с реестром недоступна"+(lastSync?" · последние данные на "+lastSync+" МСК":"");}
+  }catch{
+    byId("registry-time").textContent="Связь с реестром недоступна"+(lastSync?" · последние данные на "+lastSync+" МСК":" · показаны примеры");
+    // Пустой экран хуже примеров: карта и рейтинг должны объяснять себя сами.
+    if(!lastSnapshot)renderRoster(DEMO_UNITS,"Пример участка");
+  }
   finally{loadingRoster=false;}
 }
 loadRoster();setInterval(loadRoster,30000);
