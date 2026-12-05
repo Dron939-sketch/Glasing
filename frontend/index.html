@@ -4,91 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Уборка рядом — Коломна</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="atlas/style.css">
+<style>
+  html,body{margin:0;height:100%;background:#0f1c2b;color:#e8f1f8;
+    font:16px/1.5 "Segoe UI",Inter,sans-serif}
+  .wrap{max-width:520px;margin:0 auto;padding:48px 20px;text-align:center}
+  h1{font-size:30px;margin:0 0 6px;letter-spacing:-.5px}
+  .city{color:#8fa8bd;font-size:14px;margin-bottom:34px}
+  .btn{display:block;padding:20px 22px;border-radius:18px;margin:12px 0;
+    text-decoration:none;font-weight:800;font-size:18px;transition:transform .15s}
+  .btn:active{transform:scale(.98)}
+  .btn-main{background:#6ee7b7;color:#06281c}
+  .btn-sub{background:#1a2b3d;color:#e8f1f8;border:1px solid #2c4460}
+  .hint{color:#7d93a8;font-size:13px;margin-top:6px;line-height:1.4}
+  .foot{margin-top:36px;color:#5c7389;font-size:12px}
+</style>
 </head>
 <body>
+<div class="wrap">
+  <h1>Уборка рядом</h1>
+  <div class="city">Городской округ Коломна</div>
 
-<div class="app">
-  <header class="topbar">
-    <div class="topbar-row">
-      <div>
-        <div class="app-title">Уборка рядом</div>
-        <div class="app-city">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9db4cc" stroke-width="2"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-          <span id="cityName">Коломна</span>
-        </div>
-      </div>
-      <a class="demo-badge" href="atlas/index.html">Карта округа и помощь жителей</a>
-      <div class="demo-badge" id="modeBadge">Пример смены</div>
-    </div>
-    <div class="alert" id="frostAlert" hidden>
-      Мороз −25°C и ниже: где посыпали, где нет — на карте другим цветом.
-    </div>
-    <div class="find">
-      <input id="findAddr" placeholder="Ваш адрес: улица, дом" autocomplete="off">
-      <button id="findBtn">Найти</button>
-    </div>
-    <div class="tabs">
-      <button class="tab active" data-tab="tech">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h11V6H3z"/><path d="M14 9h4l3 4v4h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg>
-        Техника
-      </button>
-      <button class="tab" data-tab="complaints">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V6a3 3 0 0 1 3-3h11a4 4 0 0 1 4 4z"/><path d="M12 8v4"/><circle cx="12" cy="15" r=".7" fill="currentColor"/></svg>
-        Жалобы
-      </button>
-      <button class="tab" data-tab="cameras">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 11 6-3v8l-6-3z"/></svg>
-        Камеры
-      </button>
-    </div>
-  </header>
+  <a class="btn btn-main" href="atlas/index.html">Карта уборки</a>
+  <div class="hint">Зимняя карта округа: где техника, что в плане, когда убирали вашу улицу</div>
 
-  <div id="map"></div>
+  <a class="btn btn-sub" href="atlas/index.html#volunteers">Волонтёры</a>
+  <div class="hint">Кто помогает с подходами к остановкам и дворам</div>
 
-  <section class="sheet" id="sheet">
-    <div class="grabber"></div>
-    <div class="sheet-empty" id="sheetEmpty">
-      <div class="empty-title">Выберите улицу на карте</div><a href="demo/index.html">Посмотреть карточку остановки «У школы»</a>
-      <div class="empty-text">Покажем план уборки, когда убирали в последний раз и что сейчас с техникой.</div>
-    </div>
-    <div class="sheet-body" id="sheetBody" hidden>
-      <div class="stop-title" id="streetTitle">—</div>
-      <div class="stop-desc" id="streetDesc">—</div>
-      <div class="plan-box" id="planBox" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="#0a5f49" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
-        <span id="planText">—</span>
-      </div>
-      <div class="fact-box" id="factBox" hidden>
-        <span id="factText">—</span>
-      </div>
-      <div class="brigades" id="brigades" hidden>
-        <div class="brig-row" id="brigRow"></div>
-        <div class="brig-text" id="brigText">—</div>
-      </div>
-      <div class="history" id="history" hidden>
-        <div class="history-title">Когда убирали</div>
-        <ul class="history-list" id="historyList"></ul>
-      </div>
-      <button class="thanks" id="thanksBtn" hidden>Спасибо бригаде</button>
-      <button class="cta" id="reportBtn">Сообщить о проблеме</button>
-    </div>
-  </section>
+  <a class="btn btn-sub" href="admin/index.html">Диспетчерская</a>
+  <div class="hint">Для координатора: техника, бригады, заявки</div>
+
+  <a class="btn btn-sub" href="demo/index.html">Карточка остановки «У школы»</a>
+  <div class="hint">Пример: что видит житель, когда выбирает остановку</div>
+
+  <div class="foot">Открытые данные: OpenStreetMap · ODbL — Погода: Open-Meteo</div>
 </div>
-
-<div class="modal" id="reportModal" hidden>
-  <div class="modal-card">
-    <div class="modal-title">Сообщить о проблеме</div>
-    <textarea id="reportText" placeholder="Что не так: не убран двор, сугроб у остановки, не подойти к подъезду…"></textarea>
-    <div class="modal-actions">
-      <button class="btn ghost" id="reportCancel">Отмена</button>
-      <button class="btn" id="reportSend">Отправить</button>
-    </div>
-  </div>
-</div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js"></script>
 </body>
 </html>
