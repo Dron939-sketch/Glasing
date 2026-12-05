@@ -246,6 +246,10 @@ from sites_service import router as sites_router
 app.include_router(sites_router)
 from visits import router as visits_router
 app.include_router(visits_router)
+from operations import router as operations_router
+import routing  # Registers road planning on the private operations router.
+app.include_router(operations_router)
+
 
 # Single-container deployment serves the map and its API on the same origin.
 from pathlib import Path

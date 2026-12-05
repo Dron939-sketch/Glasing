@@ -167,3 +167,14 @@ if(new URLSearchParams(location.search).get("pick")==="1" && parent!==window){
     else L.popup().setLatLng(event.latlng).setContent("Выберите участок внутри округа").openOn(map);
   });
 }
+if(document.body.classList.contains("picking")){
+  let plannedLine=null;
+  window.addEventListener("message",event=>{
+    if(event.source!==parent||event.origin!==location.origin||event.data?.type!=="dispatch-route")return;
+    if(plannedLine)plannedLine.remove();
+    if(event.data.points?.length>1){
+      plannedLine=L.polyline(event.data.points,{color:"#147c70",weight:6}).addTo(map);
+      map.fitBounds(plannedLine.getBounds(),{padding:[20,20]});
+    }
+  });
+}

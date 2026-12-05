@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Диспетчер уборки</title><link rel="stylesheet" href="../atlas/style.css"><link rel="stylesheet" href="style.css"><script defer src="admin.js"></script><script defer src="tickets.js"></script><script defer src="visits.js"></script></head><body>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Диспетчер уборки</title><link rel="stylesheet" href="../atlas/style.css"><link rel="stylesheet" href="style.css"><script defer src="admin.js"></script><script defer src="tickets.js"></script><script defer src="visits.js"></script><script defer src="operations.js?v=1"></script></head><body>
 <header><div><h1>Диспетчер уборки</h1><p>Городской округ Коломна</p></div><a href="../atlas/#shift-panel">Смена на карте</a></header>
 <main><section class="card"><h2>Техника, бригады и волонтёры</h2>
 <label>Ключ диспетчера<input id="key" type="password" autocomplete="off"></label>
@@ -17,4 +17,18 @@
 <label>Проверенная площадь, м²<input id="area" type="number" min="1" max="1000000" step="1" required></label>
 <button class="primary">Подтвердить работу</button></form></section><section class="card inbox"><h2>Обращения жителей</h2>
 <button id="load-tickets">Открыть / обновить очередь</button><p id="counts" role="status"></p><div id="tickets"></div>
-<button id="prev" hidden>Назад</button> <button id="next" hidden>Далее</button></section><section class="card"><h2>Работы волонтёров</h2><p>Откройте отчёт, сравните два снимка с заявленным участком и площадью. Подтвердите уборку или укажите, что уточнить.</p><button id="visit-load">Обновить работы</button><div id="visit-list"></div></section></main><p id="status" role="status"></p></body></html>
+<button id="prev" hidden>Назад</button> <button id="next" hidden>Далее</button></section><section class="card"><h2>Работы волонтёров</h2><p>Откройте отчёт, сравните два снимка с заявленным участком и площадью. Подтвердите уборку или укажите, что уточнить.</p><button id="visit-load">Обновить работы</button><div id="visit-list"></div></section><section class="card inbox"><h2>Производительность водителей</h2>
+<p>Введите границы завершённой смены по Москве. Историю движения можно загрузить из Traccar после сохранения. Площадь указывает диспетчер по подтверждённому объёму работ.</p>
+<form id="driver-shift"><label>Водитель или табельный номер<input name="driver" required maxlength="100"></label><label>ID машины в Traccar<input name="device" type="number" required min="1"></label>
+<label>Начало смены, МСК<input name="start" type="datetime-local" required></label><label>Конец смены, МСК<input name="finish" type="datetime-local" required></label>
+<label>Подтверждённая площадь, м²<input name="area" type="number" min="0" step="any"></label><button>Сохранить смену</button></form>
+<label>Фильтр по водителю или табельному номеру<input id="driver-filter"></label><button id="driver-load">Показать смены</button><div id="driver-list"></div></section>
+<section class="card inbox"><h2>Маршрут по округу</h2><p>Выберите начало и конец на карте. Расчёт учитывает односторонние дороги, ограничения диспетчера и изменение расчётной загрузки по ходу поездки. В будни с 07 до 10 и с 17 до 20 МСК на основных дорогах заложено снижение скорости на 35%. Это расчётное допущение. Наплавные мосты требуют подтверждения проезда. Перед выпуском тяжёлой техники диспетчер сверяет манёвры и допустимую массу с дорожными знаками.</p>
+<label>Точка для выбора<select id="route-point"><option value="origin">Откуда</option><option value="destination">Куда</option></select></label>
+<iframe loading="lazy" id="route-map" title="Выбор точек и маршрут по дорогам" src="../atlas/?pick=1"></iframe>
+<form id="driver-route"><p id="route-selection">Выберите на карте две точки.</p><label>Выезд, МСК<input name="depart" type="datetime-local" required></label><button>Рассчитать маршрут</button></form><p id="route-result" role="status"></p>
+<details><summary>Ограничения дорог и мостов</summary><button id="traffic-load">Загрузить дороги и правила</button><form id="traffic-rule">
+<label>Дорога или мост из справочника<input name="name" list="road-options" required><datalist id="road-options"></datalist></label>
+<label>Состояние<select name="mode"><option value="closed">Проезд закрыт</option><option value="slow">Затор · скорость вдвое ниже расчётной</option><option value="open">Проезд подтверждён</option></select></label>
+<label>С какого времени, МСК<input name="start" type="datetime-local" required></label><label>До какого времени, МСК<input name="finish" type="datetime-local" required></label>
+<label>Основание или источник<input name="note" required maxlength="200"></label><button>Сохранить правило</button></form><div id="traffic-list"></div></details></section></main><p id="status" role="status"></p></body></html>

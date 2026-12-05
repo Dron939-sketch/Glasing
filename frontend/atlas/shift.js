@@ -60,8 +60,15 @@ function startShift(){
       }
     }
     const cleaning=jobs.filter(job=>job.cleaning).length;
-    byId("shift-count").textContent="По расчёту: машин в пути — "+jobs.filter(job=>!job.route.walk).length+
-      ", бригад в переезде — "+(jobs.filter(job=>job.route.walk).length-cleaning)+", на остановках — "+cleaning+".";
+    const crews=jobs.filter(job=>job.route.walk).length,people=crews*3;
+    const machines=jobs.length-crews;
+    const onSite=cleaning*3,travelling=(crews-cleaning)*3;
+    const work=onSite===3?"3 человека расчищают":onSite+" рабочих расчищают";
+    const travel=travelling===3?"трое едут":travelling+" рабочих едут";
+    const activity=onSite&&travelling?work+" остановки, ещё "+travel+" на следующий участок.":
+      onSite?"Все бригады сейчас расчищают остановки.":"Все бригады сейчас в пути к остановкам.";
+    byId("shift-count").textContent="В расчётной смене по округу — "+machines+" машин и "+people+" рабочих в "+crews+" бригадах. "+activity;
+
   }
   function selectTrip(){
     const chosen=selector.value;
@@ -76,9 +83,15 @@ function startShift(){
     map.fitBounds(bounds,{padding:[40,55],maxZoom:17,animate:false});
     panel.textContent=chosen===""?"Выберите машину или бригаду, чтобы увидеть направление, положение и время до конца участка.":"";
     const scene=byId("crew-scene"),showScene=chosen!==""&&jobs[Number(chosen)].route.walk;
-    // фотографию бригады грузим в момент показа: 168 КБ впустую не качаем
-    if(showScene && !scene.getAttribute("src") && scene.dataset.src)scene.src=scene.dataset.src;
-    scene.hidden=!showScene;
+    const caption=byId("crew-caption");
+    if(showScene){
+      const route=jobs[Number(chosen)].route;
+      const src=route.number===1?"crew-stop.webp":"crew-scene-"+route.number+".webp";
+      if(scene.getAttribute("src")!==src)scene.src=src;
+      scene.alt="Зимняя иллюстрация к маршруту бригады "+route.number;
+      caption.textContent="Иллюстрация · бригада "+route.number+" · "+route.start+" — "+route.end;
+    }
+    scene.hidden=!showScene;caption.hidden=!showScene;
     tick();
   }
   // Что рядом с точкой: ближайший маршрут, расстояние и длительность круга.
@@ -144,8 +157,8 @@ function startShift(){
     const modeBadge=byId("shift-mode");
     if(modeBadge){
       modeBadge.textContent=snowy
-        ?"Расчётный режим при снегопаде · приоритет остановкам и подходам"
-        :(icy?"Расчётный режим при гололёде · обработка покрытия":"Плановый режим уборки");
+        ?"Статус — расчётный режим при снегопаде · приоритет остановкам и подходам"
+        :(icy?"Статус — расчётный режим при гололёде · обработка покрытия":"Статус — плановый режим уборки");
       modeBadge.className="shift-mode "+(snowy?"emergency":"standard");
     }
     setWeatherSpeed(snowy?0.75:1);
