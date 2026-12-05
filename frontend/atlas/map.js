@@ -43,7 +43,27 @@ const bounds=edge.getBounds();
 function whole(){map.fitBounds(bounds,{padding:[10,10]});}
 map.zoomControl.setPosition("bottomright");whole();map.setMaxBounds(bounds.pad(.5));
 map.attributionControl.setPrefix(false);
-map.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · ODbL');
+const dataCredit=L.control({position:"bottomright"});
+dataCredit.onAdd=function(){
+  const details=L.DomUtil.create("details","map-data-credit");
+  details.open=true;
+  details.innerHTML='<summary aria-label="Источники карты"><span aria-hidden="true">ⓘ</span></summary><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>';
+  L.DomEvent.disableClickPropagation(details);
+  let timer;
+  const observer=new IntersectionObserver(entries=>{
+    clearTimeout(timer);
+    if(entries[0].isIntersecting)timer=setTimeout(()=>{
+      observer.disconnect();
+      if(!details.contains(document.activeElement))details.open=false;
+    },6000);
+  });
+  observer.observe(details);
+  const keepOpen=()=>{clearTimeout(timer);observer.disconnect();};
+  details.addEventListener("pointerdown",keepOpen);
+  details.addEventListener("focusin",keepOpen);
+  return details;
+};
+dataCredit.addTo(map);
 const buckets=new Map(),cell=1024;
 function bucket(x,y){return x+","+y;}
 function minZoom(group,type){
