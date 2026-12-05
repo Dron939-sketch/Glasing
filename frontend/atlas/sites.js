@@ -18,13 +18,37 @@ function openSite(site){selectPlace({title:site.street,kind:"Участок №"
 function nearbySites(){
   const box=byId("near-sites");box.replaceChildren();box.hidden=true;
   if(!placing||!draft)return;
+  // Похожие обращения рядом: та же категория, в пределах 120 метров.
+  // Показываем, сколько человек уже подтвердили и как давно это было —
+  // по этим двум числам видно, живая это заявка или забытая.
   const nearby=sites.filter(site=>site.status!=="closed"&&site.street===byId("kind").value)
-    .map(site=>({site,distance:draft.distanceTo([site.lat,site.lon])})).filter(row=>row.distance<=100)
+    .map(site=>({site,distance:draft.distanceTo([site.lat,site.lon]),age:ageText(site.updated||site.created)}))
+    .filter(row=>row.distance<=120)
     .sort((a,b)=>a.distance-b.distance).slice(0,3);
   if(!nearby.length)return;
-  box.textContent="Рядом уже сообщили о похожей проблеме. Выберите участок или отправьте отдельную заявку ниже.";
-  for(const {site,distance} of nearby)box.append(button("Участок №"+site.id+" · "+Math.round(distance)+" м",()=>openSite(site)));
+  const total=nearby.reduce((sum,row)=>sum+Math.max(0,row.site.confirmations||0),0);
+  box.textContent="Рядом уже сообщили о похожей проблеме"+(total?" · подтвердили "+total+" чел.":"")+
+    ". Нажмите, чтобы посмотреть участок и подтвердить ту же проблему вместо новой заявки.";
+  for(const {site,distance,age} of nearby){
+    const parts=["Участок №"+site.id, Math.round(distance)+" м", siteStatus[site.status]];
+    if(site.confirmations>0)parts.push("подтвердили: "+site.confirmations);
+    if(age)parts.push(age);
+    box.append(button(parts.join(" · "),()=>openSite(site)));
+  }
   box.hidden=false;
+}
+function ageText(stamp){
+  if(!stamp)return "";
+  const text=String(stamp);
+  // SQLite отдаёт «2026-12-05 12:10:00» без часового пояса — считаем его UTC
+  const iso=text.includes("T")||text.includes("Z")?text:text.replace(" ","T")+"Z";
+  const time=Date.parse(iso);
+  if(!Number.isFinite(time))return "";
+  const minutes=Math.max(0,Math.round((Date.now()-time)/60000));
+  if(minutes<60)return "обновлено "+minutes+" мин назад";
+  const hours=Math.round(minutes/60);
+  if(hours<24)return "обновлено "+hours+" ч назад";
+  return "обновлено "+Math.round(hours/24)+" дн назад";
 }
 async function loadPublicSites(){
   if(document.hidden||sitesLoading)return;

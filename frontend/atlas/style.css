@@ -115,3 +115,19 @@
   display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 10px}
 @media(min-width:560px){.map-actions{grid-template-columns:repeat(4,1fr)}}
 #map.night-view{background:#28384d}#map.night-view .leaflet-tooltip{background:#263447;color:#eef4ff;border-color:#63758a}#map.night-view .leaflet-tooltip-top:before{border-top-color:#63758a}#map.night-view .leaflet-overlay-pane path.leaflet-interactive{filter:brightness(1.46) saturate(.88)}#map.night-view .winter-unit,#map.night-view .shift-icon img{filter:drop-shadow(0 1px 2px #091424)}
+
+/* ---------- статус маршрутов смены ---------- */
+#route-status{list-style:none;padding:0;margin:8px 0}
+.route-row{display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:8px;
+  padding:7px 9px;border:1px solid #e0e8ef;border-radius:9px;margin:4px 0;cursor:pointer;background:#fbfdfe}
+.route-row:hover{background:#f0f6fa}
+.route-row.active{border-color:#7fb2d4;background:#eef5fa}
+.route-dot{width:10px;height:10px;border-radius:50%;background:#c2ced9}
+.route-dot.working{background:#0a7d5f}
+.route-dot.cleaning{background:#f0a23a}
+.route-dot.waiting{background:#b9c6d2}
+.route-label{font-size:13.5px;color:#22384d;overflow-wrap:anywhere}
+.route-state{font-size:12.5px;font-weight:700;color:#5a6f82;white-space:nowrap}
+.route-row:has(.route-dot.working) .route-state{color:#0a7d5f}
+.route-row:has(.route-dot.cleaning) .route-state{color:#a8700f}
+@media(max-width:440px){.route-label{font-size:12.5px}.route-state{font-size:11.5px}}

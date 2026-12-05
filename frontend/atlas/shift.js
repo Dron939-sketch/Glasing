@@ -41,6 +41,7 @@ function startShift(){
       let j=1;while(j<distance.length-1 && distance[j]<traveled)j++;
       const fraction=(traveled-distance[j-1])/(distance[j]-distance[j-1]),a=coords[j-1],b=coords[j];
       const position=L.latLng(a.lat+(b.lat-a.lat)*fraction,a.lng+(b.lng-a.lng)*fraction);
+      job.state=cleaning?"cleaning":"working";job.progress=total?Math.min(100,Math.round(traveled/total*100)):0;
       if(cleaning)job.marker.setLatLng(route.platforms[forward?1:0]);else job.marker.setLatLng(position);
       if(route.walk && job.cleaning!==cleaning){
         const icon=job.marker.options.icon;
@@ -76,6 +77,39 @@ function startShift(){
     scene.hidden=!showScene;
     tick();
   }
+  // Статус маршрутов: видно, кто работает, где идёт ручная уборка, кто ждёт.
+  const statusBox=byId("route-status");
+  const statusRows=[];
+  function renderStatus(){
+    for(const item of statusRows){
+      const job=item.job,route=job.route;
+      const name=(route.walk?"Б":"К")+route.number;
+      item.label.textContent=name+" · "+(route.walk?"ручная уборка":"снегоочиститель");
+      let text="ожидает выезда",cls="waiting";
+      if(job.state==="cleaning"){text="уборка на остановке";cls="cleaning";}
+      else if(job.state==="working"){text="в работе · "+(job.progress||0)+"%";cls="working";}
+      item.state.textContent=text;
+      item.dot.className="route-dot "+cls;
+      item.row.className="route-row"+(selector.value===String(jobs.indexOf(job))?" active":"");
+    }
+  }
+  function buildStatus(){
+    if(!statusBox)return;
+    statusBox.replaceChildren();
+    statusRows.length=0;
+    for(const [index,job] of jobs.entries()){
+      const row=document.createElement("li");row.className="route-row";
+      const dot=document.createElement("i");dot.className="route-dot";
+      const label=document.createElement("span");label.className="route-label";
+      const state=document.createElement("span");state.className="route-state";
+      row.append(dot,label,state);
+      row.onclick=()=>{selector.value=String(index);selectTrip();};
+      statusBox.append(row);
+      statusRows.push({row,dot,label,state,job});
+    }
+    renderStatus();
+  }
+  buildStatus();setInterval(renderStatus,2000);
   selector.onchange=selectTrip;selector.value="";selectTrip();setInterval(tick,2000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});
   const info=byId("weather-info"),load=byId("workload");
