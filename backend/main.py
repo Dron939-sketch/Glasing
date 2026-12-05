@@ -249,6 +249,8 @@ app.include_router(visits_router)
 from operations import router as operations_router
 import routing  # Registers road planning on the private operations router.
 app.include_router(operations_router)
+from park import router as park_router
+app.include_router(park_router)
 
 
 # Single-container deployment serves the map and its API on the same origin.

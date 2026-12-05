@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Диспетчер уборки</title><link rel="stylesheet" href="../atlas/style.css"><link rel="stylesheet" href="style.css"><script defer src="admin.js"></script><script defer src="tickets.js"></script><script defer src="visits.js"></script><script defer src="operations.js?v=1"></script></head><body>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Диспетчер уборки</title><link rel="stylesheet" href="../atlas/style.css"><link rel="stylesheet" href="style.css"><script defer src="admin.js"></script><script defer src="tickets.js"></script><script defer src="visits.js"></script><script defer src="operations.js?v=1"></script><script defer src="park.js?v=1"></script></head><body>
 <header><div><h1>Диспетчер уборки</h1><p>Городской округ Коломна</p></div><a href="../atlas/#shift-panel">Смена на карте</a></header>
 <main><section class="card"><h2>Техника, бригады и волонтёры</h2>
 <label>Ключ диспетчера<input id="key" type="password" autocomplete="off"></label>
@@ -31,4 +31,50 @@
 <label>Дорога или мост из справочника<input name="name" list="road-options" required><datalist id="road-options"></datalist></label>
 <label>Состояние<select name="mode"><option value="closed">Проезд закрыт</option><option value="slow">Затор · скорость вдвое ниже расчётной</option><option value="open">Проезд подтверждён</option></select></label>
 <label>С какого времени, МСК<input name="start" type="datetime-local" required></label><label>До какого времени, МСК<input name="finish" type="datetime-local" required></label>
-<label>Основание или источник<input name="note" required maxlength="200"></label><button>Сохранить правило</button></form><div id="traffic-list"></div></details></section></main><p id="status" role="status"></p></body></html>
+<label>Основание или источник<input name="note" required maxlength="200"></label><button>Сохранить правило</button></form><div id="traffic-list"></div></details></section><section class="card"><h2>Парк техники и бригад</h2>
+<p>Заполняйте парк целиком: по этим данным считается выработка, готовность и загрузка, а не только «сколько машин на карте».</p>
+<p id="park-summary" role="status">Введите ключ диспетчера и нажмите «Обновить парк».</p>
+<button id="park-load">Обновить парк</button>
+<details><summary>Добавить или изменить машину</summary><form id="fleet-form">
+<label>Бортовой номер<input id="f-id" required maxlength="20" placeholder="К-07"></label>
+<label>Тип<select id="f-kind"></select></label>
+<label>Модель<input id="f-model" maxlength="60" placeholder="КамАЗ 6520"></label>
+<label>Оборудование<input id="f-equipment" maxlength="120" placeholder="отвал, щётка, песок"></label>
+<label>Кузов, м³<input id="f-capacity" type="number" step="0.1" min="0" max="60"></label>
+<label>Состояние<select id="f-status"></select></label>
+<label>Смена<select id="f-shift"></select></label>
+<label>Зона<input id="f-zone" maxlength="40" placeholder="Центр или Озёры"></label>
+<label>Норматив, км/ч<input id="f-norm-kmh" type="number" step="0.1" min="0" max="120"></label>
+<label>Норматив, м²/ч<input id="f-norm-m2h" type="number" step="1" min="0" max="100000"></label>
+<button class="primary">Сохранить машину</button></form></details>
+<table class="park-table"><thead><tr><th>Борт</th><th>Тип</th><th>Модель</th><th>Оборудование</th><th>Кузов</th><th>Состояние</th><th>Смена</th><th>Зона</th><th></th></tr></thead><tbody id="fleet-rows"></tbody></table>
+<details><summary>Добавить или изменить бригаду</summary><form id="brigade-form">
+<label>Номер бригады как ключ<input id="b-id" required maxlength="20" placeholder="Б-3"></label>
+<label>Отображаемый номер<input id="b-number" maxlength="20" placeholder="3"></label>
+<label>Тип<select id="b-type"></select></label>
+<label>Человек в бригаде<input id="b-people" type="number" min="1" max="200" value="3" required></label>
+<label>Старший<input id="b-leader" maxlength="80"></label>
+<label>Зона<input id="b-zone" maxlength="40"></label>
+<label>Смена<select id="b-shift"></select></label>
+<label>Состояние<select id="b-status"></select></label>
+<button class="primary">Сохранить бригаду</button></form></details>
+<table class="park-table"><thead><tr><th>Бригада</th><th>Номер</th><th>Тип</th><th>Людей</th><th>Старший</th><th>Зона</th><th>Смена</th><th>Состояние</th><th></th></tr></thead><tbody id="brigade-rows"></tbody></table>
+<details><summary>Учесть работу за смену</summary><form id="work-form">
+<label>Дата<input id="w-day" type="date" required></label>
+<label>Смена<select id="w-shift"></select></label>
+<label>Машина или бригада<select id="w-unit" required></select></label>
+<label>Пробег, км<input id="w-km" type="number" step="0.1" min="0"></label>
+<label>Площадь, м²<input id="w-area" type="number" step="1" min="0"></label>
+<label>Рейсов<input id="w-trips" type="number" step="1" min="0"></label>
+<label>Тонн<input id="w-tons" type="number" step="0.1" min="0"></label>
+<button class="primary">Записать смену</button></form></details>
+<p id="park-status" role="status"></p></section>
+<section class="card"><h2>Аналитика</h2>
+<label>Период<select id="an-days"><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option><option value="365">Год</option></select></label>
+<button id="analytics-load">Пересчитать</button>
+<div id="analytics-cards" class="metrics"></div>
+<h3>По типам техники</h3>
+<table class="park-table"><thead><tr><th>Тип</th><th>В парке</th><th>Работало</th><th>Площадь, м²</th><th>Пробег, км</th><th>м² на машину</th></tr></thead><tbody id="analytics-kinds"></tbody></table>
+<h3>Кто больше убрал</h3>
+<table class="park-table"><thead><tr><th>Машина</th><th>Площадь, м²</th><th>Пробег, км</th><th>Записей</th></tr></thead><tbody id="analytics-top"></tbody></table>
+</section></main><p id="status" role="status"></p></body></html>

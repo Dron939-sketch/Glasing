@@ -88,7 +88,7 @@ def inbox(offset: int = Query(0, ge=0)):
         db.execute("BEGIN")
         counts = {s: 0 for s in ("new","working","closed")}
         counts.update(dict(db.execute("SELECT status,COUNT(*) FROM tickets GROUP BY status")))
-        rows = db.execute("""SELECT id,created,email,street,team,due,reason,
+        rows = db.execute("""SELECT id,created,closed_at,email,street,team,due,reason,
             1+(SELECT COUNT(*) FROM site_followers WHERE ticket=tickets.id AND active=1 AND confirms=1 AND email!=tickets.email COLLATE NOCASE) confirmations,
             (SELECT COUNT(*) FROM site_mail m JOIN site_followers f ON f.token=m.token WHERE f.ticket=tickets.id AND m.state!='sent') outstanding,(SELECT address FROM ticket_addresses WHERE ticket=tickets.id) address,text,lat,lon,status,reply,version,mail,
                            photo IS NOT NULL AS has_photo FROM tickets LEFT JOIN site_plans ON ticket=id ORDER BY id DESC LIMIT 25 OFFSET ?""",
@@ -169,9 +169,10 @@ def answer(number: int, response: Answer, background: BackgroundTasks):
         previous=db.execute("SELECT due FROM site_plans WHERE ticket=?", (number,)).fetchone()
         if previous and previous["due"] and previous["due"]!=response.due and not response.reason.strip():
             raise HTTPException(422,"Укажите причину изменения срока")
-        changed = db.execute("""UPDATE tickets SET status=?,reply=?,photo=?,version=version+1,mail='pending'
+        changed = db.execute("""UPDATE tickets SET status=?,reply=?,photo=?,version=version+1,mail='pending',
+            closed_at=CASE WHEN ?='closed' THEN COALESCE(closed_at,CURRENT_TIMESTAMP) ELSE closed_at END
             WHERE id=? AND version=? AND (mail!='sending' OR attempt<?)""",
-            (response.status,response.text.strip(),photo,number,response.version,time.time()-600))
+            (response.status,response.text.strip(),photo,response.status,number,response.version,time.time()-600))
         if not changed.rowcount:
             raise HTTPException(409,"Заявка обновилась. Проверьте очередь")
         db.execute("INSERT OR REPLACE INTO site_updates VALUES(?,CURRENT_TIMESTAMP)", (number,))

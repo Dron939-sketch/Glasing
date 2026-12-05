@@ -70,6 +70,10 @@ def database():
                 site TEXT NOT NULL, area INTEGER NOT NULL CHECK(area > 0)
             );
         """)
+        # Время закрытия заявки нужно для срока ответа: без него медиана не считается.
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(tickets)")}
+        if columns and "closed_at" not in columns:
+            db.execute("ALTER TABLE tickets ADD COLUMN closed_at TEXT")
         with db:
             yield db
     finally:
