@@ -19,3 +19,6 @@ frontend/atlas/all.css
 
 # временные базы тестов
 backend/uborka-test-*/
+
+pytest-of-*
+.pytest_cache/
