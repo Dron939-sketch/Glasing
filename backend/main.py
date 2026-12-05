@@ -13,6 +13,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+# Источники для CORS: по умолчанию любые (карта публичная), но список можно
+# сузить переменной CORS_ORIGINS через запятую.
+CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()] or ["*"]
+
 DATA_MODE = os.getenv("DATA_MODE", "demo").lower()
 TRACCAR_URL = os.getenv("TRACCAR_URL", "")
 TRACCAR_USER = os.getenv("TRACCAR_USER", "admin")
@@ -21,10 +25,33 @@ TRACCAR_PASSWORD = os.getenv("TRACCAR_PASSWORD", "admin")
 app = FastAPI(title="Уборка рядом", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Публичные ручки принимают фотографии до 4 МБ. Без ограничения один скрипт
+# заполнит диск за минуты: 20 записей за 10 минут с одного адреса.
+# Админские ручки не считаем — они закрыты токеном.
+from limits import make_limiter  # noqa: E402
+
+WRITE_LIMIT = make_limiter(limit=20, window_seconds=600)
+LIMITED_PREFIXES = ("/api/public/report", "/api/volunteer/")
+
+
+@app.middleware("http")
+async def throttle_writes(request, call_next):
+    path = request.url.path
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and path.startswith(LIMITED_PREFIXES):
+        client = request.client.host if request.client else "unknown"
+        if not WRITE_LIMIT(client):
+            from fastapi.responses import JSONResponse
+
+            return JSONResponse(
+                {"detail": "Слишком много запросов. Попробуйте через несколько минут."},
+                status_code=429,
+            )
+    return await call_next(request)
 
 
 # ---------- модели ----------

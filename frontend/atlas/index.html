@@ -1,12 +1,19 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Карта округа · Уборка рядом</title>
-<link rel="stylesheet" href="all.css?v=winter-nav2">
-<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=winter-nav2"></script></head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Уборка рядом — карта уборки снега в Коломне</title>
+<meta name="description" content="Карта уборки снега в городском округе Коломна: где техника, что в плане, когда убирали вашу улицу. Жалобы жителей, волонтёры, рейтинг.">
+<meta name="theme-color" content="#152744">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Уборка рядом — карта уборки снега в Коломне">
+<meta property="og:description" content="Где техника сейчас, что в плане, когда убирали вашу улицу. Жалобы, волонтёры, рейтинг.">
+<meta property="og:image" content="crew-stop.webp">
+<link rel="stylesheet" href="all.css?v=winter-nav3">
+<script defer src="../vendor/leaflet/leaflet.js"></script><script defer src="all.js?v=winter-nav3"></script></head>
 <body class="resident"><header class="civic-header"><div class="civic-region">Городской округ Коломна</div>
 <div class="civic-title"><h1>Уборка рядом</h1></div>
 <nav class="civic-menu" aria-label="Разделы сервиса"><button type="button" id="nav-map">Карта</button><button type="button" id="nav-sites">Участки уборки</button><button type="button" id="nav-ranking">Рейтинг волонтёров</button></nav></header>
-<main><section class="atlas"><form id="search"><input list="names" id="query" aria-label="Населённый пункт" placeholder="Найти населённый пункт" required><datalist id="names"></datalist><button>Найти</button></form>
-<div class="map-actions"><button id="new" class="primary">Сообщить о проблеме</button><button id="vol-open">Я волонтёр</button></div><p id="pick-hint" hidden role="status"></p><div class="map-frame"><nav id="layers" aria-label="Слои карты">
+<main><section class="atlas"><form id="search"><input list="names" id="query" aria-label="Улица или населённый пункт" placeholder="Улица или населённый пункт" required><datalist id="names"></datalist><button>Найти</button></form>
+<p id="street-info" hidden role="status"></p>
+<div class="map-actions"><button id="new" class="primary">Сообщить о проблеме</button><button id="vol-open">Я волонтёр</button><button id="geo" type="button">Моё место</button><button id="legend-open" type="button">Легенда</button></div><p id="pick-hint" hidden role="status"></p><div class="map-frame"><nav id="layers" aria-label="Слои карты">
 <button type="button" data-layer="fleet" aria-pressed="true"><i class="dot-fleet"></i>Техника</button>
 <button type="button" data-layer="brigades" aria-pressed="false"><i class="dot-brigades"></i>Бригады</button>
 <button type="button" data-layer="volunteers" aria-pressed="false"><i class="dot-volunteers"></i>Волонтёры</button>
@@ -39,4 +46,15 @@
 <form id="site-follow"><label>Почта для новостей участка<input type="email" id="site-email" required maxlength="254"></label>
 <button type="submit" class="primary">Следить за участком</button><button type="submit" value="confirm">У меня та же проблема</button></form>
 <p id="site-feedback" role="status"></p><button id="site-close">Закрыть</button></dialog>
-<dialog id="subscription"><h2>Подписка на уборку участка</h2><p id="sub-note">Подтвердите получение писем о статусе и сроках работ на этом участке.</p><button id="sub-yes">Подтвердить подписку</button><button id="sub-no">Отписаться</button><button id="sub-close">Закрыть</button></dialog></body></html>
+<dialog id="subscription"><h2>Подписка на уборку участка</h2><p id="sub-note">Подтвердите получение писем о статусе и сроках работ на этом участке.</p><button id="sub-yes">Подтвердить подписку</button><button id="sub-no">Отписаться</button><button id="sub-close">Закрыть</button></dialog><dialog id="legend"><h2>Что на карте</h2>
+<ul class="legend-list">
+<li><img src="kamaz-winter.webp" alt="" width="40"> <b>К1–К10</b> — КамАЗы с отвалом, песком и щёткой</li>
+<li><img src="gazelle-winter.webp" alt="" width="34"> <b>Б1–Б5</b> — Газель с бригадой ручной уборки</li>
+<li><img src="tipper-winter.webp" alt="" width="40"> <b>С1</b> — самосвал, вывоз снега</li>
+<li><img src="volunteer-winter.webp" alt="" width="34"> <b>П2</b> — волонтёр и его участок</li>
+<li><span class="legend-mark legend-skip">!</span> пропущенный двор: смотрим причину в подсказке</li>
+<li><span class="legend-mark legend-here"></span> ваше положение, если нажали «Моё место»</li>
+<li><span class="legend-line"></span> маршрут смены: зелёный — техника, сиреневый — ручная уборка</li>
+</ul>
+<p>Цифра на метке — номер машины или бригады. Нажмите на метку: увидите состояние, маршрут и время.</p>
+<button id="legend-close">Закрыть</button></dialog></body></html>

@@ -19,6 +19,15 @@ function volunteerRank(area){
   return {icon:current.icon,min:current.min,title:current.title,hint:current.hint,area:value,
     next:next?next.title:"",nextMin:next?next.min:0,left:next?Math.max(0,next.min-value):0};
 }
+function volunteerRankProgress(area){
+  const value=Number(area)||0;
+  let index=0;
+  for(let i=0;i<VOLUNTEER_RANKS.length;i++)if(value>=VOLUNTEER_RANKS[i].min)index=i;
+  const current=VOLUNTEER_RANKS[index],next=VOLUNTEER_RANKS[index+1];
+  if(!next)return 100;
+  const span=next.min-current.min;
+  return span?Math.min(100,Math.round((value-current.min)/span*100)):100;
+}
 function volunteerRankText(area){
   const rank=volunteerRank(area);
   return rank.left?rank.title+" · до «"+rank.next+"» "+rank.left+" м²":rank.title+" · высшее звание";

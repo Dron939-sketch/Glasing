@@ -16,3 +16,6 @@ frontend/atlas/geography.slim.js
 # артефакты сборки фронтенда
 frontend/atlas/all.js
 frontend/atlas/all.css
+
+# временные базы тестов
+backend/uborka-test-*/

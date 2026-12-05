@@ -123,6 +123,12 @@ function renderRoster(items,source){
       const medal=new Image(28,32);medal.alt="";medal.src="place-"+["gold","silver","bronze"][rankPlace-1]+".webp";place.append(medal);
     }
     place.append(person.area>0?"№ "+rankPlace:"Без места");entry.append(badge,words,place);
+    if(typeof volunteerRankProgress==="function"){
+      // полоса прогресса: видно, сколько прошёл и сколько осталось до ступени
+      const bar=document.createElement("div");bar.className="rank-bar";
+      const fill=document.createElement("i");fill.style.width=volunteerRankProgress(person.area)+"%";
+      row.append(bar);
+    }
     row.append(entry);byId("ranks").append(row);
   }
   byId("ranking-note").textContent=count?"Рейтинг по подтверждённой площади: кто больше убрал, тот и выше. При равной площади место общее.":"Волонтёров пока не зарегистрировали.";

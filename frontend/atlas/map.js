@@ -135,6 +135,15 @@ for(const [name,,lat,lon] of geo.places){
   options.set(normalize(key),[lat,lon]);const o=document.createElement("option");o.value=key;byId("names").append(o);
 }
 function locate(name){const pos=options.get(normalize(name));if(pos)map.setView(pos,14);return Boolean(pos);}
-byId("search").onsubmit=e=>{e.preventDefault();const q=byId("query");if(!locate(q.value)){q.setCustomValidity("Выберите населённый пункт из списка");q.reportValidity();}};
+byId("search").onsubmit=e=>{
+  e.preventDefault();
+  const q=byId("query"),value=q.value.trim();
+  if(!value)return;
+  // Сначала ищем улицу: это частый запрос. Если не нашли — населённый пункт.
+  if(typeof searchStreet==="function" && searchStreet(value))return;
+  if(locate(value))return;
+  q.setCustomValidity("Не нашли ни улицу, ни населённый пункт — проверьте название");
+  q.reportValidity();
+};
 byId("query").oninput=e=>e.target.setCustomValidity("");
 byId("whole").onclick=whole;byId("city").onclick=()=>locate("Коломна");byId("ozery").onclick=()=>locate("Озёры");
