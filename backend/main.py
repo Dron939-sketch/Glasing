@@ -281,4 +281,39 @@ if web_root.is_dir():
         headers["Cache-Control"] = "public, max-age=3600"
         return FileResponse(str(path), media_type=media, headers=headers)
 
+    # Всё текстовое отдаём заранее сжатым: замер показал, что leaflet.js
+    # (148 КБ), all.css и HTML уходили без сжатия — это лишние ~180 КБ на
+    # первом экране. tools/precompress.py кладёт рядом .gz, здесь отдаём его.
+    TEXT_SUFFIXES = (".js", ".css", ".html", ".json", ".svg")
+
+    @app.middleware("http")
+    async def serve_precompressed(request, call_next):
+        if request.method != "GET":
+            return await call_next(request)
+        if "gzip" not in (request.headers.get("accept-encoding") or "").lower():
+            return await call_next(request)
+        path = request.url.path
+        rel = path + "index.html" if path.endswith("/") else path
+        if not rel.endswith(TEXT_SUFFIXES):
+            return await call_next(request)
+        try:
+            candidate = (web_root / rel.lstrip("/")).resolve()
+        except (OSError, ValueError):
+            return await call_next(request)
+        if candidate != web_root and web_root.resolve() not in candidate.parents:
+            return await call_next(request)
+        packed = candidate.with_name(candidate.name + ".gz")
+        if not packed.is_file():
+            return await call_next(request)
+        media = mimetypes.guess_type(candidate.name)[0] or "application/octet-stream"
+        return FileResponse(
+            str(packed),
+            media_type=media,
+            headers={
+                "Content-Encoding": "gzip",
+                "Vary": "Accept-Encoding",
+                "Cache-Control": "public, max-age=604800",
+            },
+        )
+
     app.mount("/", StaticFiles(directory=web_root, html=True), name="frontend")

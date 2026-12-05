@@ -12,7 +12,7 @@ import gzip
 import os
 import sys
 
-MIN_BYTES = 50 * 1024  # мельче 50 КБ смысла нет
+MIN_BYTES = 4 * 1024  # мельче 4 КБ сжимать невыгодно
 SKIP_SUFFIX = (".gz", ".webp", ".png", ".jpg", ".mp3")
 
 
