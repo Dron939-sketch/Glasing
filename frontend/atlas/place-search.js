@@ -155,7 +155,9 @@ async function searchPlaces(submitted=false){
   if(!words.length){hideSuggestions();byId("address-note").textContent="";return;}
   const streetFirst=words.length===1&&words[0].length<=2&&!/\d/u.test(query)&&!/остановк/iu.test(query);
   byId("address-note").textContent=houseReady||streetFirst?"":"Загружаем адреса…";
-  if(!streetFirst)await loadHouses();if(serial!==searchSerial)return;
+  const knownStop=stopBook.some(row=>words.every(w=>row.words.some(term=>term.startsWith(w))));
+  if(!streetFirst&&!knownStop)await loadHouses();
+  if(serial!==searchSerial)return;
   const stopOnly=/остановк/iu.test(query);
   const shortList=streetFirst?streetMatches(words):[];
   candidates=shortList.length?shortList:addressBook.filter(row=>(!stopOnly||row.kind==="Остановка")&&words.every(w=>row.words.some(term=>
@@ -177,9 +179,10 @@ async function searchPlaces(submitted=false){
     choice.append(label);placeResults.append(choice);
   }
   placeResults.hidden=!candidates.length;
-  byId("address-note").textContent=!houseReady&&!streetFirst?"Справочник домов недоступен. Можно выбрать место на карте.":candidates.length?"":"Совпадений нет. Уточните адрес или выберите точку на карте.";
+  byId("address-note").textContent=!houseReady&&!streetFirst&&!knownStop?"Справочник домов недоступен. Можно выбрать место на карте.":candidates.length?"":"Совпадений нет. Уточните адрес или выберите точку на карте.";
 }
 placeQuery.onfocus=loadHouses;placeQuery.oninput=()=>searchPlaces();
+if(placeQuery.value.trim())searchPlaces();
 byId("search").onsubmit=e=>{e.preventDefault();searchPlaces(true);};
 placeQuery.onkeydown=e=>{
   if(e.key==="ArrowDown"&&!placeResults.hidden){e.preventDefault();placeResults.firstElementChild?.focus();}
