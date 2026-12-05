@@ -25,7 +25,7 @@ function minZoom(group,type){
   if(/^(unclassified|residential|living_street)$/.test(type))return 12;
   return 14;
 }
-for(const group of ["water","roads","buildings"]){
+for(const group of ["water","roads"]){
   for(const [type,name,points] of geo[group]){
     let xmin=points[0],xmax=xmin,ymin=points[1],ymax=ymin;
     for(let i=2;i<points.length;i+=2){
@@ -37,6 +37,38 @@ for(const group of ["water","roads","buildings"]){
       const key=bucket(x,y);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(item);
     }
   }
+}
+
+/* Дома — 1,8 МБ и рисуются только при приближении. Грузим отдельным файлом,
+   когда зум дошёл до 14: без них город виден, с ними — как на снимке. */
+let buildingsIndexed=false, buildingsRequested=false;
+function indexBuildings(){
+  if(buildingsIndexed)return;
+  const list=window.KOLOMNA_BUILDINGS;
+  if(!Array.isArray(list))return;
+  for(const [type,,points] of list){
+    let xmin=points[0],xmax=xmin,ymin=points[1],ymax=ymin;
+    for(let i=2;i<points.length;i+=2){
+      points[i]+=points[i-2];points[i+1]+=points[i-1];
+      xmin=Math.min(xmin,points[i]);xmax=Math.max(xmax,points[i]);ymin=Math.min(ymin,points[i+1]);ymax=Math.max(ymax,points[i+1]);
+    }
+    const item={group:"buildings",type,name:"",points,z:minZoom("buildings",type),xmin,xmax,ymin,ymax};
+    for(let x=Math.floor(xmin/cell);x<=Math.floor(xmax/cell);x++)for(let y=Math.floor(ymin/cell);y<=Math.floor(ymax/cell);y++){
+      const key=bucket(x,y);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(item);
+    }
+  }
+  buildingsIndexed=true;
+}
+function ensureBuildings(){
+  if(buildingsIndexed || buildingsRequested)return;
+  if(map.getZoom()<13.5)return;
+  if(Array.isArray(window.KOLOMNA_BUILDINGS)){indexBuildings();district.redraw();return;}
+  buildingsRequested=true;
+  const script=document.createElement("script");
+  script.src="geography-buildings.js";
+  script.onload=()=>{indexBuildings();district.redraw();};
+  script.onerror=()=>{buildingsRequested=false;};
+  document.head.append(script);
 }
 const DistrictLayer=L.GridLayer.extend({createTile(coords){
   const tile=document.createElement("canvas"),ratio=Math.min(devicePixelRatio||1,4);
@@ -72,6 +104,13 @@ const DistrictLayer=L.GridLayer.extend({createTile(coords){
   return tile;
 }});
 const winterMap=new DistrictLayer({noWrap:true,bounds:bounds.pad(.04)}).addTo(map);
+const district=winterMap;
+// Дома грузим не в первом кадре, а через паузу: сначала человек видит карту
+// и технику, потом дорисовываются кварталы. Так ожидание не блокирует экран.
+let buildingsTimer=null;
+function scheduleBuildings(){clearTimeout(buildingsTimer);buildingsTimer=setTimeout(ensureBuildings,700);}
+map.on("zoomend",scheduleBuildings);
+scheduleBuildings();
 const imagery=L.layerGroup([satellite,labels]);
 document.getElementById("background").onchange=event=>{
   const isWinter=event.target.value==="winter";
