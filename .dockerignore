@@ -1,0 +1,18 @@
+# Контекст сборки: всё, что не нужно образу, не отправляем.
+.git
+.gitignore
+.github
+reports
+docs
+*.md
+*.log
+frontend/atlas/all.js
+frontend/atlas/all.css
+frontend/**/*.gz
+backend/tests
+backend/__pycache__
+backend/*.pyc
+**/__pycache__
+**/*.pyc
+.env
+.env.*
