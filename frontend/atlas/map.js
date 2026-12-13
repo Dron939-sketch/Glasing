@@ -114,7 +114,10 @@ function ensureBuildings(){
   if(Array.isArray(window.KOLOMNA_BUILDINGS)){indexBuildings();district.redraw();return;}
   buildingsRequested=true;
   const script=document.createElement("script");
-  script.src="geography-buildings.js";
+  // Та же метка версии, что у all.js: иначе после обновления карты здания
+  // неделю приходят из кеша старые.
+  const version=(document.querySelector('script[src*="all.js?v="]')?.getAttribute("src")||"").split("?v=")[1];
+  script.src="geography-buildings.js"+(version?"?v="+encodeURIComponent(version):"");
   script.onload=()=>{indexBuildings();district.redraw();};
   script.onerror=()=>{buildingsRequested=false;};
   document.head.append(script);

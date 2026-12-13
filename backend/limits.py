@@ -23,6 +23,11 @@ def make_limiter(limit, window_seconds):
         if len(queue) >= limit:
             return False
         queue.append(now)
+        # Опустевшие очереди других адресов выметаем изредка, иначе словарь
+        # растёт на каждый новый адрес и не уменьшается никогда.
+        if len(hits) > 5000:
+            for stale in [k for k, q in hits.items() if not q or now - q[-1] > window_seconds]:
+                del hits[stale]
         return True
 
     def reset():
@@ -30,3 +35,22 @@ def make_limiter(limit, window_seconds):
 
     check.reset = reset
     return check
+
+
+def client_key(request):
+    """Адрес жителя, по которому считаем лимит.
+
+    На Amvera перед приложением стоит прокси: request.client.host у всех
+    запросов — его адрес, и лимит «20 записей за 10 минут» делился на весь
+    город. Настоящий адрес прокси дописывает в конец X-Forwarded-For. Берём
+    самый правый элемент: его вписал наш прокси, а левые житель может
+    подставить сам, чтобы обойти лимит.
+    """
+    forwarded = request.headers.get("x-forwarded-for") or ""
+    last = forwarded.split(",")[-1].strip()
+    if last:
+        return last
+    real = (request.headers.get("x-real-ip") or "").strip()
+    if real:
+        return real
+    return request.client.host if request.client else "unknown"
