@@ -33,18 +33,24 @@ app.add_middleware(
 # Публичные ручки принимают фотографии до 4 МБ. Без ограничения один скрипт
 # заполнит диск за минуты: 20 записей за 10 минут с одного адреса.
 # Админские ручки не считаем — они закрыты токеном.
-from limits import make_limiter  # noqa: E402
+from limits import client_key, make_limiter  # noqa: E402
 
 WRITE_LIMIT = make_limiter(limit=20, window_seconds=600)
-LIMITED_PREFIXES = ("/api/public/report", "/api/volunteer/")
+# Подписка на участок и управление ею отправляют письма на введённый адрес:
+# без лимита скрипт рассылал бы их с почты сервиса на чужие ящики.
+LIMITED_PREFIXES = ("/api/public/report", "/api/volunteer/", "/api/owner/",
+                    "/api/public/sites/", "/api/public/subscriptions/")
+# Положение техники на линии приходит раз в полминуты — под общий лимит
+# оно не подходит; частоту записи ограничивает сама ручка (owners.py).
+UNLIMITED_SUFFIXES = ("/position",)
 
 
 @app.middleware("http")
 async def throttle_writes(request, call_next):
     path = request.url.path
-    if request.method in ("POST", "PUT", "PATCH", "DELETE") and path.startswith(LIMITED_PREFIXES):
-        client = request.client.host if request.client else "unknown"
-        if not WRITE_LIMIT(client):
+    if (request.method in ("POST", "PUT", "PATCH", "DELETE") and path.startswith(LIMITED_PREFIXES)
+            and not path.endswith(UNLIMITED_SUFFIXES)):
+        if not WRITE_LIMIT(client_key(request)):
             from fastapi.responses import JSONResponse
 
             return JSONResponse(
@@ -246,6 +252,9 @@ from sites_service import router as sites_router
 app.include_router(sites_router)
 from visits import router as visits_router
 app.include_router(visits_router)
+from owners import router as owners_router  # noqa: E402
+
+app.include_router(owners_router)
 from operations import router as operations_router
 import routing  # Registers road planning on the private operations router.
 app.include_router(operations_router)
@@ -266,6 +275,16 @@ if web_root.is_dir():
     def resident_home():
         return RedirectResponse("/atlas/", status_code=307)
 
+    def cache_control(name: str, default: str) -> str:
+        """HTML — только с проверкой у сервера, остальное — по default.
+
+        Страница несёт ссылку на all.js?v=…: если браузер неделю держит саму
+        страницу, новая версия карты до жителя не доходит неделю, сколько бы
+        раз ни менялся ?v. С no-cache браузер каждый раз спрашивает ETag и
+        при неизменной странице получает короткий ответ 304.
+        """
+        return "no-cache" if name.endswith(".html") else default
+
     # Тяжёлые файлы отдаём заранее сжатыми: tools/precompress.py кладёт рядом
     # geography.js.gz. Сжатие на лету на слабом CPU стоило десятки секунд,
     # готовый .gz отдаётся как есть.
@@ -282,9 +301,9 @@ if web_root.is_dir():
         headers = {"Vary": "Accept-Encoding"}
         if accepts_gzip and packed.is_file():
             headers["Content-Encoding"] = "gzip"
-            headers["Cache-Control"] = "public, max-age=604800"
+            headers["Cache-Control"] = cache_control(filename, "public, max-age=604800")
             return FileResponse(str(packed), media_type=media, headers=headers)
-        headers["Cache-Control"] = "public, max-age=3600"
+        headers["Cache-Control"] = cache_control(filename, "public, max-age=3600")
         return FileResponse(str(path), media_type=media, headers=headers)
 
     # Всё текстовое отдаём заранее сжатым: замер показал, что leaflet.js
@@ -318,7 +337,7 @@ if web_root.is_dir():
             headers={
                 "Content-Encoding": "gzip",
                 "Vary": "Accept-Encoding",
-                "Cache-Control": "public, max-age=604800",
+                "Cache-Control": cache_control(candidate.name, "public, max-age=604800"),
             },
         )
 

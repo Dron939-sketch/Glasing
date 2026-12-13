@@ -27,6 +27,7 @@ ORDER = [
     "sites.js",
     "volunteer.js",
     "dispatch.js",         # техника, бригады, волонтёры, камеры
+    "owners.js",           # своя техника жителей: заявка, на линии, слой
     "shift-routes.js",     # маршруты смены
     "place-search.js",
     "landmarks.js",

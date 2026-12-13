@@ -70,6 +70,13 @@ def database():
                 lat REAL NOT NULL, lon REAL NOT NULL, brigade TEXT REFERENCES units(id)
             );
             CREATE TABLE IF NOT EXISTS unit_details (unit TEXT PRIMARY KEY REFERENCES units(id), state TEXT, note TEXT);
+            CREATE TABLE IF NOT EXISTS owner_machines (
+                id INTEGER PRIMARY KEY, secret TEXT UNIQUE NOT NULL, created REAL NOT NULL,
+                kind TEXT NOT NULL, name TEXT NOT NULL, machine TEXT NOT NULL, phone TEXT NOT NULL,
+                area TEXT NOT NULL, tracker TEXT NOT NULL DEFAULT '',
+                state TEXT NOT NULL DEFAULT 'pending', note TEXT NOT NULL DEFAULT '',
+                lat REAL, lon REAL, seen REAL NOT NULL DEFAULT 0, online INTEGER NOT NULL DEFAULT 0
+            );
             CREATE TABLE IF NOT EXISTS jobs (
                 id TEXT PRIMARY KEY, volunteer TEXT NOT NULL REFERENCES units(id),
                 site TEXT NOT NULL, area INTEGER NOT NULL CHECK(area > 0)
@@ -78,7 +85,13 @@ def database():
         # Время закрытия заявки нужно для срока ответа: без него медиана не считается.
         columns = {row["name"] for row in db.execute("PRAGMA table_info(tickets)")}
         if columns and "closed_at" not in columns:
-            db.execute("ALTER TABLE tickets ADD COLUMN closed_at TEXT")
+            try:
+                db.execute("ALTER TABLE tickets ADD COLUMN closed_at TEXT")
+            except sqlite3.OperationalError as exc:
+                # Два первых запроса к новой базе приходят одновременно: оба
+                # не видят колонку, второй получает «duplicate column» и 500.
+                if "duplicate column" not in str(exc):
+                    raise
         with db:
             yield db
     finally:
