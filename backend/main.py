@@ -38,14 +38,18 @@ from limits import client_key, make_limiter  # noqa: E402
 WRITE_LIMIT = make_limiter(limit=20, window_seconds=600)
 # Подписка на участок и управление ею отправляют письма на введённый адрес:
 # без лимита скрипт рассылал бы их с почты сервиса на чужие ящики.
-LIMITED_PREFIXES = ("/api/public/report", "/api/volunteer/",
+LIMITED_PREFIXES = ("/api/public/report", "/api/volunteer/", "/api/owner/",
                     "/api/public/sites/", "/api/public/subscriptions/")
+# Положение техники на линии приходит раз в полминуты — под общий лимит
+# оно не подходит; частоту записи ограничивает сама ручка (owners.py).
+UNLIMITED_SUFFIXES = ("/position",)
 
 
 @app.middleware("http")
 async def throttle_writes(request, call_next):
     path = request.url.path
-    if request.method in ("POST", "PUT", "PATCH", "DELETE") and path.startswith(LIMITED_PREFIXES):
+    if (request.method in ("POST", "PUT", "PATCH", "DELETE") and path.startswith(LIMITED_PREFIXES)
+            and not path.endswith(UNLIMITED_SUFFIXES)):
         if not WRITE_LIMIT(client_key(request)):
             from fastapi.responses import JSONResponse
 
@@ -248,6 +252,9 @@ from sites_service import router as sites_router
 app.include_router(sites_router)
 from visits import router as visits_router
 app.include_router(visits_router)
+from owners import router as owners_router  # noqa: E402
+
+app.include_router(owners_router)
 from operations import router as operations_router
 import routing  # Registers road planning on the private operations router.
 app.include_router(operations_router)

@@ -452,3 +452,10 @@ body.resident{--accent:#325c92;--accent-strong:#234773;--accent-soft:#eaf0f8;--n
 @media(max-width:720px){.point-hint{flex-wrap:wrap}.point-hint #pick-hint{flex-basis:100%}}
 
 .reporting #map.target .leaflet-interactive{pointer-events:none}
+/* Своя техника жителей */
+.owner-pin{display:grid!important;place-items:center;background:#fff;border:2px solid #d9822b;border-radius:50%;font-size:18px;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.layer-symbol.owners{font-size:20px}
+.map-actions #own-open{background:#fff4e6;color:#7a3e00;border:1px solid #f0c48c}
+#own-dialog label{display:block;margin-block:8px}#own-dialog select,#own-dialog input:not([type=checkbox]){width:100%}
+#own-status>*{display:block;margin-block:8px}#own-live small{display:block;color:var(--n-600,#5b6b7a)}
+#own-dialog{width:min(560px,calc(100vw - 24px))}.map-actions #own-open{grid-column:1/-1}
