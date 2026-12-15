@@ -134,6 +134,15 @@ function renderRoster(items,source){
   if(openedId)map.eachLayer(layer=>{if(layer.options?.registryId===openedId)layer.openPopup();});
 }
 
+// Расчётные машины (≈К7) и примеры из пустого реестра на вид не отличались от
+// настоящих: жители решали, что техника стоит. Подпись на самой карте говорит,
+// что перед глазами, а примеры ещё и бледнее.
+function markDemo(demo){
+  document.body.classList.toggle("demo-registry",demo);
+  byId("data-badge").textContent=demo
+    ?"Примеры и расчёт ≈ — не GPS"
+    :"≈ — расчётное положение, не GPS";
+}
 let loadingRoster=false, lastSnapshot="",lastSync="";
 async function loadRoster(){
   if(loadingRoster||document.hidden)return;
@@ -150,10 +159,12 @@ async function loadRoster(){
     }
     lastSync=new Date().toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"});
     byId("registry-time").textContent=(data.items.length?"Реестр диспетчера":"В реестре пока пусто · показаны примеры")+" · проверено в "+lastSync+" МСК";
+    markDemo(!data.items.length);
   }catch{
     byId("registry-time").textContent="Связь с реестром недоступна"+(lastSync?" · последние данные на "+lastSync+" МСК":" · показаны примеры");
     // Пустой экран хуже примеров: карта и рейтинг должны объяснять себя сами.
     if(!lastSnapshot)renderRoster(DEMO_UNITS,"Пример участка");
+    if(!lastSnapshot)markDemo(true);
   }
   finally{loadingRoster=false;}
 }
